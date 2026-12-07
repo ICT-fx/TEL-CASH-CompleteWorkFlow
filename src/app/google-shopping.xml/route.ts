@@ -3,11 +3,19 @@ import { isAllowedPhone } from '@/lib/catalogModels';
 import { resolveProductImage } from '@/lib/productImage';
 import { productUrl } from '@/lib/productUrl';
 import { displayGradeLabelFr } from '@/lib/products';
-import { SHIPPING_FEE_EUR } from '@/lib/shipping';
+import { SHIPPING_FEE_EUR, merchantAvailability, sellToOrderAvailabilityDate } from '@/lib/shipping';
 import type { RawProduct } from '@/lib/productVariants';
 
 // Flux RSS 2.0 / Google Merchant Center : une entrée par SKU vendable (prix > 0,
 // non grisé fournisseur — la vue v_catalog_products ne contient que source='manual').
+//
+// 07/12/2026 :
+//  - pagination .range() par 1000 (plafond PostgREST) : avant, le flux était
+//    tronqué aux 1000 premières lignes (~2 300 SKU en base) ;
+//  - disponibilité réelle : « in_stock » si stock boutique > 0, sinon
+//    « backorder » + availability_date (vente sur commande, cf. lib/shipping.ts).
+//    Spec Google : availability_date obligatoire pour backorder ; la même
+//    disponibilité est déclarée dans le JSON-LD de la fiche (cohérence exigée).
 // Lecture seule, aucune écriture. À brancher dans Merchant Center par Yanis.
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://telandcash.fr';
@@ -21,16 +29,26 @@ export async function GET() {
   let rows: RawProduct[] = [];
   try {
     const supabase = createAdminClient();
-    const { data } = await supabase
-      .from('v_catalog_products')
-      .select('*')
-      .eq('is_active', true);
-    rows = (data as RawProduct[]) || [];
+    const PAGE = 1000;
+    for (let from = 0; from <= 50_000; from += PAGE) {
+      const { data, error } = await supabase
+        .from('v_catalog_products')
+        .select('*')
+        .eq('is_active', true)
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      rows.push(...((data as RawProduct[]) || []));
+      if (!data || data.length < PAGE) break;
+    }
   } catch {
+    // Panne DB : flux vide plutôt qu'un flux partiel (évite de dépublier des
+    // articles à tort dans Merchant Center sur une lecture incomplète).
     rows = [];
   }
 
   const items: string[] = [];
+  const availabilityDate = sellToOrderAvailabilityDate();
   for (const p of rows) {
     const cat = String(p.category || '').toLowerCase();
     if (cat === 'accessoires' || p.category_id === 'a0000000-0000-0000-0000-000000000002') continue;
@@ -58,7 +76,7 @@ export async function GET() {
       <g:description>${esc(description)}</g:description>
       <g:link>${esc(`${BASE_URL}${productUrl(p)}`)}</g:link>
       <g:image_link>${esc(imageUrl)}</g:image_link>
-      <g:availability>in stock</g:availability>
+      <g:availability>${merchantAvailability(p.stock)}</g:availability>${merchantAvailability(p.stock) === 'backorder' ? `\n      <g:availability_date>${availabilityDate}</g:availability_date>` : ''}
       <g:condition>refurbished</g:condition>
       <g:price>${price.toFixed(2)} EUR</g:price>
       <g:brand>${esc(String(p.brand || ''))}</g:brand>

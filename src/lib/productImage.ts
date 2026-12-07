@@ -238,3 +238,23 @@ export function resolveProductImage(
   // d) Neutral placeholder with the model name
   return phonePlaceholder(label || null);
 }
+
+// ── Variantes WebP des visuels accessoires ──────────────────────────────────
+// La base stocke « /accessoires/<nom>.png » (PNG 1000×1000, 200 à 860 Kio).
+// Des WebP 600×600 (15 à 100 Kio) existent à côté dans public/accessoires/ :
+// on les sert À L'AFFICHAGE uniquement, sans toucher aux données (base, panier,
+// emails gardent le .png, qui reste en place).
+const ACCESSORY_WEBP = new Set([
+  'batterie-externe-10-000-mah',
+  'batterie-externe-de-poche-5-000-mah',
+  'cable-2-en-1-type-c-lightning',
+  'cable-usb-c-1-m',
+  'chargeur-secteur-20w-usb-c-cable-type-c',
+  'chargeur-secteur-45w-usb-c-cable-type-c',
+  'prise-secteur-usb-c-25w',
+]);
+
+export function optimizedImageSrc(src: string): string {
+  const m = /^\/accessoires\/([a-z0-9-]+)\.png$/.exec(src || '');
+  return m && ACCESSORY_WEBP.has(m[1]) ? `/accessoires/${m[1]}.webp` : src;
+}

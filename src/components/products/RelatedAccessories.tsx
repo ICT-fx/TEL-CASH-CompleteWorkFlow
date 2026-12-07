@@ -14,6 +14,7 @@ import { hasValidPrice, formatEur } from '@/lib/price';
 import { getProductReviews } from '@/lib/productReviews';
 import { Stars } from './Stars';
 import type { RawProduct } from '@/lib/productVariants';
+import { optimizedImageSrc } from '@/lib/productImage';
 
 export function RelatedAccessories() {
   const { user } = useAuth();
@@ -106,8 +107,10 @@ export function RelatedAccessories() {
               >
                 <div className="aspect-square rounded-xl bg-[#FAFAFA] border border-[#ECECEC] flex items-center justify-center overflow-hidden mb-2.5">
                   <img
-                    src={acc.images?.[0] || ''}
+                    src={optimizedImageSrc(acc.images?.[0] || '')}
                     alt={acc.model || ''}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-contain p-2.5"
                   />
                 </div>

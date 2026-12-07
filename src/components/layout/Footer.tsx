@@ -4,16 +4,17 @@ import {
   PICKUP_STORE_ADDRESS_LINE1,
   PICKUP_STORE_ADDRESS_LINE2,
   PICKUP_STORE_PHONE,
+  PICKUP_STORE_HOURS_SHORT,
 } from '@/lib/shipping';
+import { GOOGLE_MAPS_EMBED_URL, GOOGLE_MAPS_DIRECTIONS_URL } from '@/lib/store';
+import { MapEmbed } from '@/components/layout/MapEmbed';
 
 // Pied de page — refonte v4 (maquettes Main.dc.html / Accueil-ordi.dc.html).
 // NAP (nom, adresse, téléphone) en texte : constantes de src/lib/shipping.ts.
 
-const GMAPS_EMBED = "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2700.4!2d-0.5521073!3d47.4734511!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x480879224532671b%3A0x482a7e7aeb686dcb!2sTel%20and%20Cash%20Angers!5e0!3m2!1sfr!2sfr!4v1711630000000!5m2!1sfr!2sfr";
-const GMAPS_DIRECTIONS =
-  'https://www.google.com/maps/dir/?api=1&destination=Tel+and+Cash+Angers,+10+rue+Saint-%C3%89tienne,+49100+Angers';
-// Version courte de PICKUP_STORE_HOURS (« Lundi-Samedi, 10h - 19h (fermé le dimanche) »).
-const STORE_HOURS_SHORT = 'lun.–sam. 10h–19h';
+const GMAPS_DIRECTIONS = GOOGLE_MAPS_DIRECTIONS_URL;
+// Version courte des horaires : source unique lib/shipping.ts.
+const STORE_HOURS_SHORT = PICKUP_STORE_HOURS_SHORT;
 const TEL_HREF = `tel:${PICKUP_STORE_PHONE.replace(/\s+/g, '')}`;
 
 // Icônes de marque inline (lucide-react ne fournit pas TikTok / Snapchat).
@@ -59,6 +60,10 @@ const SERVICE_LINKS = [
   { href: '/engagements', label: 'Garantie 24 mois' },
   { href: '/reconditionnement', label: 'Le reconditionnement' },
   { href: '/iphone-reconditionne-angers', label: 'iPhone reconditionné à Angers' },
+  { href: '/telephone-reconditionne-angers', label: 'Téléphone reconditionné à Angers' },
+  { href: '/reparation-telephone-angers', label: 'Réparation de téléphone' },
+  { href: '/rachat-telephone-angers', label: 'Rachat de téléphone' },
+  { href: '/magasin-telephone-angers', label: 'Le magasin à Angers' },
   { href: '/reconditionne-ou-occasion', label: 'Reconditionné ou occasion ?' },
   { href: '/#faq', label: 'FAQ' },
   { href: '/contact', label: 'Nous contacter' },
@@ -91,17 +96,18 @@ export function Footer() {
       <div className="mx-auto max-w-[1232px] px-4 pt-7 pb-8 md:pt-16 md:pb-8 flex flex-col gap-6 md:gap-12">
         {/* Carte Google Maps + carte verre */}
         <div className="relative rounded-[18px] md:rounded-[22px] overflow-hidden shadow-[0_18px_36px_-20px_rgba(0,0,0,.8)] md:shadow-[0_24px_48px_-28px_rgba(0,0,0,.9)]">
-          <iframe
-            src={GMAPS_EMBED}
-            className="block w-full h-[214px] md:h-[240px] border-0"
-            allowFullScreen={false}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
+          {/* Carte chargée au clic (façade) : plus aucun script Google Maps
+              (~450 Kio) téléchargé sur chaque page tant qu'on ne la demande pas. */}
+          <MapEmbed
+            src={GOOGLE_MAPS_EMBED_URL}
+            className="h-[214px] md:h-[240px]"
             title="Plan : Tel and Cash, 10 rue Saint-Étienne à Angers"
           />
           <div className="tc-glass absolute left-2.5 right-2.5 bottom-2.5 md:right-auto md:bottom-auto md:left-6 md:top-1/2 md:-translate-y-1/2 rounded-[14px] md:rounded-[18px] p-2 md:p-3 flex items-center gap-2.5 md:gap-3.5 text-[#0A0F1E]">
             <img
-              src="/boutique.jpg"
+              src="/boutique-thumb.webp"
+              width={192}
+              height={144}
               alt=""
               loading="lazy"
               decoding="async"
@@ -137,7 +143,7 @@ export function Footer() {
           {/* Marque + NAP + réseaux */}
           <div className="col-span-2 md:col-span-1 flex flex-col gap-3 md:gap-4">
             <Link href="/" className="self-start bg-white rounded-xl px-3 py-2 md:px-3.5 md:py-[9px] flex" aria-label="Tel and Cash, accueil">
-              <img src="/logo-telcash.png" alt="Tel and Cash, votre tel à prix cash" className="h-7 md:h-8 w-auto object-contain" />
+              <img src="/logo-telcash.webp" width={121} height={32} loading="lazy" alt="Tel and Cash, votre tel à prix cash" className="h-7 md:h-8 w-auto object-contain" />
             </Link>
             <p className="m-0 leading-[1.55] md:leading-[1.6]">
               Votre expert français en smartphones reconditionnés premium. Qualité certifiée et garantie 24 mois.

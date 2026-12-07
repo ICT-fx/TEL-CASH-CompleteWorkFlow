@@ -197,3 +197,15 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 
 ## Run 2026-12-07 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : seul changement sur main depuis le 06/12 = journal SEO (PR #47) ; aucun changement de code depuis le 23/11 ; aucune mention « Phone Cash » ; garantie 24 mois alignée. Backlog P0 à P2 terminé. En attente : P1.10 (jetons Search Console/Bing), guide « quel iPhone choisir » (durées iOS non vérifiables), arbitrages Yanis/Édouard inchangés.
+
+## Run 2026-12-07 (branche claude/seo-premiere-place-angers, PR dédiée)
+- Positions google.fr relevées par Yanis le 07/12 (IP Haute-Savoie) : 1er sur « iphone reconditionné angers », « smartphone reconditionné angers », « iphone occasion angers », « samsung reconditionné angers » ; 3e « téléphone reconditionné angers » ; 4e « rachat téléphone angers » ; absent (>10) « réparation téléphone angers » et « magasin téléphone angers ». Bing FR (relevé auto) : Phone Doctor 1er, telandcash 2e/3e sur « iphone reconditionné angers ».
+- [x] Accueil : « Les plus demandés », « Moins de 300 € » et prix du héros calculés côté serveur (ISR 5 min, lib/catalogServer.ts) → liens produits dans le HTML, plus de JSON catalogue de 1,1 Mo côté client.
+- [x] /iphone-reconditionne-angers : ajouts seulement (titre/H1/intro inchangés) : modèles en catalogue + prix « dès » réels (SSR), bloc chiffré, plan d'accès, question prix dans la FAQ, ItemList.
+- [x] Nouvelles pages : /telephone-reconditionne-angers, /reparation-telephone-angers, /rachat-telephone-angers, /magasin-telephone-angers (sans prix inventé), footer, sitemap, IndexNow, llms.txt.
+- [x] Avis : « 5/5 », « 10 avis », « +15 000 clients », « 500K », « +5 ans » remplacés par la note publique (4,9/5, 615 avis au 04/12/2026, lib/store.ts). Pas d'aggregateRating.
+- [x] Perf : carte Google Maps au clic (pied de page), logo/boutique/accessoires en WebP, 4 premières images de /products non lazy.
+- [x] Flux Merchant : pagination (772 → ~1 700 articles), backorder + availability_date pour le stock 0 ; JSON-LD fiche aligné (BackOrder).
+- [x] Horaires en constantes uniques (lib/shipping.ts), NON modifiés.
+- [ ] Édouard : horaires réels (fiche Google = lundi fermé + pause 13h-14h), délai réel « sur commande », détails réparation/rachat.
+- [ ] Fantin : redirection apex → www en 307 (domaine Vercel, passer en 308/301) ; formulaire /contact qui n'envoie rien (setTimeout simulé).

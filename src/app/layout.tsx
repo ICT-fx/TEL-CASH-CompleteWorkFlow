@@ -8,7 +8,16 @@ import { AnalyticsGate } from '@/components/consent/AnalyticsGate';
 import { CookieConsent } from '@/components/consent/CookieConsent';
 import { Toaster } from '@/components/ui/Toaster';
 import { DEFAULT_OG_IMAGES } from '@/lib/seoOg';
-import { PICKUP_STORE_NAME, PICKUP_STORE_ADDRESS_LINE1, PICKUP_STORE_ADDRESS_LINE2, PICKUP_STORE_PHONE } from '@/lib/shipping';
+import {
+  PICKUP_STORE_NAME,
+  PICKUP_STORE_ADDRESS_LINE1,
+  PICKUP_STORE_ADDRESS_LINE2,
+  PICKUP_STORE_PHONE,
+  STORE_OPENING_DAYS,
+  STORE_OPENS,
+  STORE_CLOSES,
+} from '@/lib/shipping';
+import { GOOGLE_PLACE_URL } from '@/lib/store';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://telandcash.fr';
 
@@ -79,7 +88,8 @@ const organizationLd = {
   '@type': 'MobilePhoneStore',
   '@id': `${BASE_URL}/#store`,
   name: 'TEL & CASH',
-  alternateName: [PICKUP_STORE_NAME],
+  // « Tel and Cash Angers » = nom exact de la fiche Google (cohérence NAP).
+  alternateName: [PICKUP_STORE_NAME, 'Tel and Cash Angers'],
   url: BASE_URL,
   logo: `${BASE_URL}/logo-telcash.png`,
   image: [`${BASE_URL}/boutique.jpg`, `${BASE_URL}/logo-telcash.png`],
@@ -95,14 +105,28 @@ const organizationLd = {
   openingHoursSpecification: [
     {
       '@type': 'OpeningHoursSpecification',
-      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-      opens: '10:00',
-      closes: '19:00',
+      // Source unique : lib/shipping.ts (horaires à confirmer avec Édouard).
+      dayOfWeek: [...STORE_OPENING_DAYS],
+      opens: STORE_OPENS,
+      closes: STORE_CLOSES,
     },
   ],
   // Coordonnées et lien Maps repris de Footer.tsx / StoreStory.tsx (Place ID g/11y6p17ml6).
   geo: { '@type': 'GeoCoordinates', latitude: 47.4734475, longitude: -0.5495324 },
-  hasMap: 'https://www.google.com/maps/place/Tel+and+Cash+Angers/@47.4734511,-0.5521127,17z/data=!3m1!4b1!4m6!3m5!1s0x480879224532671b:0x482a7e7aeb686dcb!8m2!3d47.4734475!4d-0.5495324!16s%2Fg%2F11y6p17ml6',
+  hasMap: GOOGLE_PLACE_URL,
+  areaServed: { '@type': 'City', name: 'Angers' },
+  // Services réellement proposés en boutique (cf. accueil « On rachète votre
+  // ancien téléphone », avis Google sur les réparations). Pas de prix : devis
+  // ou estimation en boutique.
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: 'Services TEL & CASH à Angers',
+    itemListElement: [
+      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Vente de smartphones reconditionnés', url: `${BASE_URL}/telephone-reconditionne-angers` } },
+      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Réparation de téléphones', url: `${BASE_URL}/reparation-telephone-angers` } },
+      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Rachat de téléphones', url: `${BASE_URL}/rachat-telephone-angers` } },
+    ],
+  },
   hasMerchantReturnPolicy: MERCHANT_RETURN_POLICY_LD,
   sameAs: [
     'https://www.instagram.com/angers.telandcash/',

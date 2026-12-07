@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ShieldAlert, Wrench, PhoneCall, Mail, MessageSquare, HeartHandshake } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
+import { STORE_HOURS_DAYS_RANGE } from '@/lib/shipping';
 
 export function Warranty() {
   return (
@@ -107,7 +108,7 @@ export function Warranty() {
                   </div>
                   <div>
                     <div className="font-bold text-base text-white leading-tight">02 85 35 95 32</div>
-                    <div className="text-xs text-white/60 font-medium">Lundi-Samedi, 10h - 19h (Non surtaxé)</div>
+                    <div className="text-xs text-white/60 font-medium">{STORE_HOURS_DAYS_RANGE} (Non surtaxé)</div>
                   </div>
                 </div>
 

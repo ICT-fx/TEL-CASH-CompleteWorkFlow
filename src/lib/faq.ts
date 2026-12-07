@@ -10,7 +10,7 @@
 // une source unique (adresse, frais et délai de livraison) viennent de
 // src/lib/shipping.ts. Aucune mention « comme neuf » (décret 2022-190).
 
-import { PICKUP_STORE_ADDRESS_LINE1, formatShippingFee } from '@/lib/shipping';
+import { PICKUP_STORE_ADDRESS_LINE1, STORE_HOURS_SENTENCE, formatShippingFee } from '@/lib/shipping';
 import { GRADE_BATTERY_MIN } from '@/lib/grades';
 
 export interface FaqItem {
@@ -26,7 +26,7 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     question: 'Comment marche le retrait au magasin\u00a0?',
-    answer: `Choisissez « Retrait gratuit au magasin d'Angers » au panier. On vous prévient dès que c'est prêt, puis vous passez au ${PICKUP_STORE_ADDRESS_LINE1}, du lundi au samedi de 10h à 19h.`,
+    answer: `Choisissez « Retrait gratuit au magasin d'Angers » au panier. On vous prévient dès que c'est prêt, puis vous passez au ${PICKUP_STORE_ADDRESS_LINE1}, ${STORE_HOURS_SENTENCE}.`,
   },
   {
     question: 'Et si je me fais livrer\u00a0?',

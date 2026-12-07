@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { groupSkusByModel, type RawProduct } from '@/lib/productVariants';
 import { productUrl } from '@/lib/productUrl';
 import { displayGrade, displayGradeLabelFr, DISPLAY_GRADE_ORDER } from '@/lib/products';
-import { resolveProductImage, resolveModelCardImage, onImageErrorToPlaceholder } from '@/lib/productImage';
+import { resolveProductImage, resolveModelCardImage, onImageErrorToPlaceholder, optimizedImageSrc } from '@/lib/productImage';
 import { PICKUP_STORE_ADDRESS_LINE1 } from '@/lib/shipping';
 
 // Pagination « Voir plus » : nombre de cartes ajoutées à chaque clic (pair →
@@ -609,13 +609,13 @@ function CatalogContent() {
             ) : (
               <>
                 <ul className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
-                  {pagedModels.map((m) => {
+                  {pagedModels.map((m, idx) => {
                     // Tout produit sans prix valide (≤ 0) → « Bientôt » (jamais « 0 € »).
                     // Prix unique (accessoire) : pas de « dès ». Jamais de prix barré.
                     const isSimple = isAccessories || m.minPrice === m.maxPrice;
                     const comingSoon = m.minPrice <= 0;
                     const imgSrc = isAccessories
-                      ? resolveProductImage({ brand: m.brand, model: m.model, images: m.representativeImage ? [m.representativeImage] : [] })
+                      ? optimizedImageSrc(resolveProductImage({ brand: m.brand, model: m.model, images: m.representativeImage ? [m.representativeImage] : [] }))
                       : resolveModelCardImage(
                           { brand: m.brand, model: m.model, images: m.representativeImage ? [m.representativeImage] : [] },
                           m.representativeColor,
@@ -631,7 +631,10 @@ function CatalogContent() {
                               src={imgSrc}
                               alt={isAccessories ? m.model : `${m.model} reconditionné`}
                               onError={onImageErrorToPlaceholder(`${m.brand} ${m.model}`)}
-                              loading="lazy"
+                              // Les 4 premières cartes sont au-dessus de la ligne de flottaison :
+                              // pas de lazy (c'était l'image LCP de /products), priorité haute pour 2.
+                              loading={idx < 4 ? 'eager' : 'lazy'}
+                              fetchPriority={idx < 2 ? 'high' : 'auto'}
                               decoding="async"
                               className="max-h-[122px] md:max-h-[175px] max-w-full w-auto object-contain drop-shadow-[0_10px_12px_rgba(11,20,55,0.18)] transition-transform duration-300 group-hover:scale-[1.03]"
                             />

@@ -275,7 +275,10 @@ export default async function ProductDetailPage(
           lowPrice: Math.min(...prices),
           highPrice: Math.max(...prices),
           offerCount: purchasable.length,
-          availability: 'https://schema.org/InStock',
+          // Même disponibilité que le flux Merchant (/google-shopping.xml) pour
+          // le SKU de cette URL : en stock boutique → InStock ; sinon vente sur
+          // commande → BackOrder (commande acceptée, expédiée à réception).
+          availability: Number(sku.stock) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/BackOrder',
           url: `${BASE_URL}${canonicalPath}`,
           seller: { '@id': `${BASE_URL}/#store` },
           ...offerExtras,

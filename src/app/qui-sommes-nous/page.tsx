@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { googleRatingShort, googleReviewCountLabel } from '@/lib/store';
 
 /* ─────────────────────── SVG helpers ─────────────────────── */
 
@@ -145,7 +146,8 @@ export default function QuiSommesNousPage() {
                   }}
                 >
                   <img
-                    src="/boutique.jpg"
+                    src="/boutique.webp"
+                    loading="lazy"
                     alt="Boutique Tel &amp; Cash Angers"
                     className="w-full h-full object-cover hover:scale-105 transition-all duration-700"
                   />
@@ -268,9 +270,11 @@ export default function QuiSommesNousPage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
             {[
-              { value: '500K', label: 'Clients', sublabel: 'satisfaits' },
-              { value: '5/5', label: 'Note', sublabel: 'Google' },
-              { value: '+5 ans', label: "d'expérience", sublabel: 'à Angers' },
+              // Chiffres vérifiables uniquement (« 500K clients » et « +5 ans »
+              // retirés : aucune source). Note Google : lib/store.ts.
+              { value: googleRatingShort() ?? 'Avis', label: 'Note', sublabel: 'Google' },
+              { value: googleReviewCountLabel()?.replace(' avis', '') ?? '—', label: 'avis', sublabel: 'Google' },
+              { value: '1', label: 'boutique', sublabel: 'à Angers' },
               { value: '24 mois', label: 'de garantie', sublabel: 'incluse' },
             ].map((stat, i) => (
               <motion.div
