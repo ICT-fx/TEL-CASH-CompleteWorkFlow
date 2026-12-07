@@ -14,13 +14,32 @@ import {
 
 export default function ContactPage() {
   const [formState, setFormState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError(null);
     setFormState('sending');
-    setTimeout(() => {
+    const fd = new FormData(e.currentTarget);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: fd.get('name'),
+          email: fd.get('email'),
+          orderRef: fd.get('orderRef'),
+          message: fd.get('message'),
+          website: fd.get('website'),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || "L'envoi a échoué.");
       setFormState('sent');
-    }, 1500);
+    } catch (err: any) {
+      setError(err?.message || "L'envoi a échoué. Appelez-nous ou écrivez à infos@telandcash.fr.");
+      setFormState('idle');
+    }
   };
 
   return (
@@ -79,24 +98,29 @@ export default function ContactPage() {
               <>
                 <h2 className="text-3xl font-black text-[#0A0F1E] mb-8 tracking-tight">Envoyez-nous un message</h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Champ piège anti-robots, invisible pour les visiteurs */}
+                  <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="flex flex-col gap-2">
                       <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-2">Nom complet</label>
-                      <input required type="text" placeholder="Jean Dupont" className="w-full h-14 rounded-2xl bg-slate-50 border border-slate-100 px-6 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none" />
+                      <input required name="name" type="text" autoComplete="name" placeholder="Jean Dupont" className="w-full h-14 rounded-2xl bg-slate-50 border border-slate-100 px-6 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none" />
                     </div>
                     <div className="flex flex-col gap-2">
                       <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-2">Email</label>
-                      <input required type="email" placeholder="jean@email.com" className="w-full h-14 rounded-2xl bg-slate-50 border border-slate-100 px-6 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none" />
+                      <input required name="email" type="email" autoComplete="email" placeholder="jean@email.com" className="w-full h-14 rounded-2xl bg-slate-50 border border-slate-100 px-6 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none" />
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
                     <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-2">N° de commande (optionnel)</label>
-                    <input type="text" placeholder="#TC-12345" className="w-full h-14 rounded-2xl bg-slate-50 border border-slate-100 px-6 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none" />
+                    <input name="orderRef" type="text" placeholder="#TC-12345" className="w-full h-14 rounded-2xl bg-slate-50 border border-slate-100 px-6 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none" />
                   </div>
                   <div className="flex flex-col gap-2">
                     <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-2">Votre message</label>
-                    <textarea required placeholder="Comment pouvons-nous vous aider ?" className="w-full min-h-[160px] rounded-2xl bg-slate-50 border border-slate-100 p-6 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none resize-none" />
+                    <textarea required name="message" placeholder="Comment pouvons-nous vous aider ?" className="w-full min-h-[160px] rounded-2xl bg-slate-50 border border-slate-100 p-6 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none resize-none" />
                   </div>
+                  {error && (
+                    <p role="alert" className="text-sm font-semibold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</p>
+                  )}
                   <Button 
                     disabled={formState === 'sending'}
                     className="w-full py-8 text-xl font-black bg-[#3b82f6] hover:bg-blue-600 text-white rounded-2xl shadow-xl shadow-blue-500/20 flex items-center justify-center gap-3 active:scale-95 transition-all"
