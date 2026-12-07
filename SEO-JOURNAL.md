@@ -194,3 +194,6 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 
 ## Run 2026-12-06 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : aucun changement de code sur main depuis le 23/11 ; aucune mention « Phone Cash » ; garantie 24 mois alignée. Backlog P0 à P2 terminé. En attente : P1.10 (jetons Search Console/Bing), guide « quel iPhone choisir » (durées iOS non vérifiables), arbitrages Yanis/Édouard inchangés.
+
+## Run 2026-12-07 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable : seul changement sur main depuis le 06/12 = journal SEO (PR #47) ; aucun changement de code depuis le 23/11 ; aucune mention « Phone Cash » ; garantie 24 mois alignée. Backlog P0 à P2 terminé. En attente : P1.10 (jetons Search Console/Bing), guide « quel iPhone choisir » (durées iOS non vérifiables), arbitrages Yanis/Édouard inchangés.
