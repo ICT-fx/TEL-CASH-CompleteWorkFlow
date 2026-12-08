@@ -209,3 +209,8 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - [x] Horaires en constantes uniques (lib/shipping.ts), NON modifiés.
 - [ ] Édouard : horaires réels (fiche Google = lundi fermé + pause 13h-14h), délai réel « sur commande », détails réparation/rachat.
 - [ ] Fantin : redirection apex → www en 307 (domaine Vercel, passer en 308/301) ; formulaire /contact qui n'envoie rien (setTimeout simulé).
+
+## Run 2026-12-08 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable sur main : aucun changement de code depuis le 23/11 ; aucune mention « Phone Cash » ; garantie 24 mois alignée. Backlog P0 à P2 terminé.
+- Constat : PR #49 ouverte (branche claude/seo-premiere-place-angers, session de Yanis, 07/12) — pages rachat/réparation/magasin/téléphone reconditionné Angers, catalogue rendu serveur, flux Merchant, formulaire contact (Resend), 55 fichiers. Pas de « Phone Cash », pas d'AggregateRating. Aucun patch SEO ici pour éviter les conflits avec #49 ; à relire après son merge (doublons possibles avec /iphone-reconditionne-angers, sitemap, llms.txt).
+- En attente : P1.10 (jetons Search Console/Bing), guide « quel iPhone choisir » (durées iOS non vérifiables), arbitrages Yanis/Édouard inchangés.
