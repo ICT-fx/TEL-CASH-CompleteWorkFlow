@@ -8,13 +8,21 @@ import {
   PICKUP_STORE_PHONE,
   PICKUP_STORE_HOURS,
 } from '@/lib/shipping';
+import { getStorefrontModels } from '@/lib/catalogServer';
+import { sortByModelName, type HomeModel } from '@/lib/homeModels';
+import { ModelLinkGrid, fromPrice, modelItemListLd } from '@/components/local/ModelLinkGrid';
+import { StoreAccess } from '@/components/local/StoreAccess';
+import { GOOGLE_PLACE_URL, googleRatingLabel } from '@/lib/store';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://telandcash.fr';
 const PATH = '/iphone-reconditionne-angers';
 const TITLE = 'iPhone reconditionné à Angers — boutique TEL & CASH';
 const DESCRIPTION =
   'Acheter un iPhone reconditionné à Angers : boutique au 10 rue Saint-Étienne, retrait gratuit, grades A/B/C, garantie 24 mois. Ou commandez en ligne.';
-const UPDATED = '12 octobre 2026';
+const UPDATED = '7 décembre 2026';
+
+// ISR : liste des modèles et prix « dès » lus en base, régénérés toutes les heures.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   alternates: { canonical: PATH },
@@ -23,7 +31,7 @@ export const metadata: Metadata = {
   ...pageSocial(PATH, TITLE, DESCRIPTION),
 };
 
-const FAQ = [
+const BASE_FAQ = [
   {
     q: 'Où acheter un iPhone reconditionné à Angers ?',
     a: `Chez TEL & CASH, ${PICKUP_STORE_ADDRESS_LINE1}, ${PICKUP_STORE_ADDRESS_LINE2}. La boutique est ouverte ${PICKUP_STORE_HOURS.replace('Lundi-Samedi', 'du lundi au samedi')}. Vous pouvez aussi commander sur telandcash.fr et choisir le retrait gratuit en boutique.`,
@@ -50,7 +58,21 @@ const FAQ = [
   },
 ];
 
-const jsonLd = {
+// Question prix : réponse calculée depuis les vraies données (même source que
+// la grille visible) → texte FAQ affiché = texte JSON-LD, au caractère près.
+function buildFaq(iphones: HomeModel[]) {
+  const cheapest = [...iphones].sort((a, b) => a.minPrice - b.minPrice)[0];
+  const priceQ = cheapest
+    ? [{
+        q: 'Quel est le prix d’un iPhone reconditionné à Angers ?',
+        a: `Chez TEL & CASH, les iPhone reconditionnés commencent à ${fromPrice(cheapest.minPrice)} (${cheapest.model}, prix du jour sur le site). Le prix dépend du modèle, de la capacité et du grade, garantie 24 mois incluse.`,
+      }]
+    : [];
+  return [BASE_FAQ[0], ...priceQ, ...BASE_FAQ.slice(1)];
+}
+
+function buildJsonLd(FAQ: { q: string; a: string }[], iphones: HomeModel[]) {
+  return {
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -59,7 +81,7 @@ const jsonLd = {
       url: `${BASE_URL}${PATH}`,
       name: TITLE,
       description: DESCRIPTION,
-      dateModified: '2026-10-12',
+      dateModified: '2026-12-07',
       inLanguage: 'fr-FR',
       about: { '@id': `${BASE_URL}/#store` },
     },
@@ -78,12 +100,19 @@ const jsonLd = {
         acceptedAnswer: { '@type': 'Answer', text: f.a },
       })),
     },
+    ...(iphones.length ? [modelItemListLd(iphones, BASE_URL, 'iPhone reconditionnés disponibles chez TEL & CASH Angers')] : []),
   ],
-};
+  };
+}
 
 const link = 'text-[#3b82f6] font-semibold underline underline-offset-2';
 
-export default function IphoneReconditionneAngersPage() {
+export default async function IphoneReconditionneAngersPage() {
+  const models = await getStorefrontModels();
+  const iphones = sortByModelName(models.filter((m) => m.brand.toLowerCase() === 'apple'));
+  const cheapest = [...iphones].sort((a, b) => a.minPrice - b.minPrice)[0];
+  const FAQ = buildFaq(iphones);
+  const jsonLd = buildJsonLd(FAQ, iphones);
   return (
     <main className="bg-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -97,6 +126,31 @@ export default function IphoneReconditionneAngersPage() {
           avec une garantie de 24 mois sur tous les grades. Vous pouvez venir les voir en boutique ou les commander
           en ligne et les retirer gratuitement à Angers.
         </p>
+
+        {/* Ajout 07/12/2026 : l'essentiel chiffré (vraies données) + les modèles
+            réellement en catalogue, rendus côté serveur (liens dans le HTML). */}
+        <ul className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-10 list-none p-0 text-sm">
+          {cheapest && (
+            <li className="rounded-xl bg-[#F6F2E9] p-3"><b className="block text-[#0A0F1E] text-base">dès {fromPrice(cheapest.minPrice)}</b>prix du jour, {cheapest.model}</li>
+          )}
+          <li className="rounded-xl bg-[#F6F2E9] p-3"><b className="block text-[#0A0F1E] text-base">24 mois</b>de garantie, tous grades</li>
+          <li className="rounded-xl bg-[#F6F2E9] p-3"><b className="block text-[#0A0F1E] text-base">Retrait gratuit</b>en boutique à Angers</li>
+          <li className="rounded-xl bg-[#F6F2E9] p-3"><b className="block text-[#0A0F1E] text-base">{googleRatingLabel().split(' (')[0]}</b><a href={GOOGLE_PLACE_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">avis de la boutique</a></li>
+        </ul>
+
+        {iphones.length > 0 && (
+          <>
+            <h2 className="text-2xl font-black text-[#0A0F1E] mb-3">Les iPhone reconditionnés disponibles</h2>
+            <p className="mb-4">
+              {iphones.length} modèles d’iPhone sont proposés aujourd’hui, avec le prix de départ de chacun. Chaque fiche
+              détaille les capacités, les couleurs et les grades disponibles.
+            </p>
+            <ModelLinkGrid models={iphones} />
+            <p className="mb-10 text-sm text-slate-500">
+              Prix « dès » = variante la moins chère du modèle, mis à jour automatiquement depuis le catalogue.
+            </p>
+          </>
+        )}
 
         <h2 className="text-2xl font-black text-[#0A0F1E] mb-3">La boutique</h2>
         <ul className="list-disc pl-6 mb-10 space-y-1">
@@ -140,6 +194,8 @@ export default function IphoneReconditionneAngersPage() {
           <Link href="/engagements" className={link}>nos engagements</Link>.
         </p>
 
+        <StoreAccess />
+
         <h2 className="text-2xl font-black text-[#0A0F1E] mb-4">Questions fréquentes</h2>
         <div className="space-y-5 mb-10">
           {FAQ.map((f) => (
@@ -152,6 +208,12 @@ export default function IphoneReconditionneAngersPage() {
 
         <p className="mb-2">
           <Link href="/products" className={link}>Voir tous les smartphones reconditionnés</Link>
+          {' · '}
+          <Link href="/telephone-reconditionne-angers" className={link}>Samsung, Pixel et autres marques</Link>
+          {' · '}
+          <Link href="/reparation-telephone-angers" className={link}>Réparation</Link>
+          {' · '}
+          <Link href="/rachat-telephone-angers" className={link}>Rachat de votre ancien téléphone</Link>
           {' · '}
           <Link href="/contact" className={link}>Nous contacter</Link>
         </p>

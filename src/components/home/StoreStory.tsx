@@ -1,19 +1,20 @@
 import {
   PICKUP_STORE_ADDRESS_LINE1,
   PICKUP_STORE_PHONE,
+  STORE_HOURS_SENTENCE_SHORT,
 } from '@/lib/shipping';
+import { GOOGLE_PLACE_URL, googleRatingShort } from '@/lib/store';
 
 // « Pas un entrepôt. Une vraie boutique. » — refonte v4 (maquettes).
 // Adresse / téléphone : constantes de src/lib/shipping.ts (source unique).
 // Horaires : PICKUP_STORE_HOURS (« Lundi-Samedi, 10h - 19h ») reformulé en
 // version courte pour la puce ci-dessous.
 
-const MAPS_URL =
-  'https://www.google.com/maps/place/Tel+and+Cash+Angers/@47.4734511,-0.5521127,17z/data=!3m1!4b1!4m6!3m5!1s0x480879224532671b:0x482a7e7aeb686dcb!8m2!3d47.4734475!4d-0.5495324!16s%2Fg%2F11y6p17ml6';
+const MAPS_URL = GOOGLE_PLACE_URL;
 const TEL_HREF = `tel:${PICKUP_STORE_PHONE.replace(/\s+/g, '')}`;
 
 const POINTS = [
-  { label: 'Retrait gratuit en boutique', desc: "commandez en ligne, on vous prévient dès que c'est prêt, récupérez au magasin du lundi au samedi, 10h–19h" },
+  { label: 'Retrait gratuit en boutique', desc: `commandez en ligne, on vous prévient dès que c'est prêt, récupérez au magasin ${STORE_HOURS_SENTENCE_SHORT}` },
   { label: 'Diagnostic précis', desc: 'chaque appareil passe entre nos mains expertes' },
   { label: 'SAV direct', desc: "pas de centre d'appels délocalisé, on vous répond nous-mêmes" },
   { label: 'On rachète votre ancien téléphone', desc: 'estimation sur place' },
@@ -79,28 +80,28 @@ function StorePhoto({ className = '' }: { className?: string }) {
     <div className={`relative ${className}`}>
       <div className="relative pt-3.5 pr-[18px] pb-[22px] pl-2.5 md:h-[540px] md:p-0 md:max-w-[560px] md:mx-auto">
         <img
-          src="/boutique.jpg"
+          src="/boutique.webp"
           alt="Intérieur du magasin Tel and Cash à Angers"
           loading="lazy"
           decoding="async"
           className="block w-full h-[240px] object-cover rounded-[22px] rotate-[1.5deg] shadow-[0_24px_44px_-24px_rgba(11,20,55,.6),0_0_0_7px_#fff] md:absolute md:left-[50px] md:top-[30px] md:w-[460px] md:max-w-[calc(100%-100px)] md:h-[470px] md:rounded-[26px] md:rotate-2 md:shadow-[0_30px_60px_-28px_rgba(11,20,55,.6),0_0_0_9px_#fff]"
         />
-        {/* 5/5 Google */}
+        {/* Note Google réelle (lib/store.ts) — plus de « 5/5 » non prouvé */}
         <div className="tc-glass absolute right-3.5 -top-1.5 md:right-auto md:left-[min(420px,calc(100%-130px))] md:top-0 rounded-[14px] md:rounded-2xl px-3 py-2 md:px-3.5 md:py-2.5 flex items-center gap-2 md:gap-2.5">
           <span className="w-[30px] h-[30px] md:w-9 md:h-9 rounded-full flex items-center justify-center bg-[linear-gradient(180deg,#FFF6D9,#FFE7A3)]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="#F5A524" aria-hidden="true"><path d={STAR} /></svg>
           </span>
           <span className="flex flex-col leading-[1.15]">
-            <b className="text-sm md:text-base text-[#0A0F1E]">5/5</b>
+            <b className="text-sm md:text-base text-[#0A0F1E]">{googleRatingShort() ?? 'Avis'}</b>
             <span className="text-[13px] font-semibold text-[#5B6478]">Google</span>
           </span>
         </div>
-        {/* +5 ans d'expérience */}
+        {/* Garantie 24 mois (fait vérifiable) — remplace « +5 ans » non prouvé */}
         <div className="absolute right-0 top-[120px] md:right-auto md:left-[min(460px,calc(100%-140px))] md:top-[250px] rounded-[14px] md:rounded-2xl px-3 py-[9px] md:px-4 md:py-3 flex items-center gap-2 md:gap-2.5 text-white bg-[linear-gradient(180deg,#26325C,#0A0F1E)] shadow-[inset_0_1px_0_rgba(255,255,255,.2),0_14px_28px_-12px_rgba(10,15,30,.7)]">
           <span aria-hidden="true" className="text-sm md:text-base">✦</span>
           <span className="flex flex-col leading-[1.15]">
-            <b className="text-sm md:text-base">+5 ans</b>
-            <span className="text-[13px] text-[#C5CCDD]">d&apos;expérience</span>
+            <b className="text-sm md:text-base">24 mois</b>
+            <span className="text-[13px] text-[#C5CCDD]">de garantie</span>
           </span>
         </div>
         {/* Angers */}

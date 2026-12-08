@@ -12,119 +12,17 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { resolveProductImage, onImageErrorToPlaceholder } from '@/lib/productImage';
-import { priceValue, formatEur } from '@/lib/price';
-import { productUrl } from '@/lib/productUrl';
+import { onImageErrorToPlaceholder } from '@/lib/productImage';
+import { formatEur } from '@/lib/price';
+import { buildModels, pickMostWanted, type ApiProduct, type HomeModel } from '@/lib/homeModels';
 
-interface ApiProduct {
-  id: string;
-  brand: string;
-  model: string;
-  storage_capacity?: string | null;
-  grade?: string | null;
-  color?: string | null;
-  price: string | number;
-  stock?: number | null;
-  images?: string[] | null;
-  category?: string | null;
-  greyed_by_supplier?: boolean | null;
-}
-
-/** Un modèle affichable sur l'accueil (une carte = un modèle). */
-// Affichage seulement : noms fournisseur peu lisibles → nom courant.
-// (Les URL et la base ne changent pas.)
-export function prettyModelName(model: string): string {
-  return model
-    .replace(/\s*\(2nd generation\)/i, ' (2020)')
-    .replace(/\s*\(3rd generation\)/i, ' (2022)');
-}
-
-// « Les plus demandés » : modèles les plus recherchés en reconditionné, dans cet
-// ordre ; complétés si besoin par les plus gros stocks (ancien critère).
-const MOST_WANTED = [
-  'iPhone 13', 'iPhone 14', 'iPhone 12', 'iPhone 15',
-  'iPhone 11', 'Galaxy S23 FE 5G', 'iPhone 13 Pro', 'Galaxy A55 5G',
-];
-
-export interface HomeModel {
-  key: string;
-  brand: string;
-  model: string;
-  /** Prix « dès » = SKU vendable le moins cher du modèle (prix stocké brut). */
-  minPrice: number;
-  /** Fiche du SKU le moins cher → même prix que celui affiché sur la carte. */
-  href: string;
-  /** Vraie photo (jamais de placeholder) : variante la moins chère dont la couleur a un packshot. */
-  image: string;
-  /** Stock cumulé du modèle (proxy « plus demandés », comme avant). */
-  stock: number;
-}
+// Types et logique de construction déplacés dans lib/homeModels.ts (partagés
+// avec le rendu serveur). Ré-exportés ici pour les imports existants.
+export { prettyModelName } from '@/lib/homeModels';
+export type { HomeModel } from '@/lib/homeModels';
 
 // ── Chargement mutualisé ───────────────────────────────────────────────────
 let modelsPromise: Promise<HomeModel[]> | null = null;
-
-function buildModels(all: ApiProduct[]): HomeModel[] {
-  const realPhoto = (p: ApiProduct): string | null => {
-    const src = resolveProductImage(
-      { brand: p.brand, model: p.model, images: p.images ?? [] },
-      p.color,
-      { strict: true },
-    );
-    return src.startsWith('data:') ? null : src;
-  };
-
-  type Acc = { cheapest: ApiProduct; cheapestPrice: number; photo: string | null; photoPrice: number; stock: number };
-  const byModel = new Map<string, Acc>();
-
-  for (const p of all) {
-    if (p.category === 'accessoires') continue;
-    const model = (p.model || '').trim();
-    if (!model) continue;
-    const price = priceValue(p.price);
-    if (price === null) continue; // jamais de « 0 € »
-    // Un SKU grisé chez le fournisseur n'est pas vendable : il ne fixe pas le « dès ».
-    if (p.greyed_by_supplier === true) continue;
-
-    const key = `${(p.brand || '').trim()}|${model}`;
-    const photo = realPhoto(p);
-    const acc = byModel.get(key);
-    if (!acc) {
-      byModel.set(key, {
-        cheapest: p,
-        cheapestPrice: price,
-        photo,
-        photoPrice: photo ? price : Infinity,
-        stock: Number(p.stock) || 0,
-      });
-      continue;
-    }
-    acc.stock += Number(p.stock) || 0;
-    if (price < acc.cheapestPrice) {
-      acc.cheapest = p;
-      acc.cheapestPrice = price;
-    }
-    if (photo && price < acc.photoPrice) {
-      acc.photo = photo;
-      acc.photoPrice = price;
-    }
-  }
-
-  const out: HomeModel[] = [];
-  for (const [key, acc] of byModel) {
-    // VITRINE : uniquement les modèles avec une VRAIE photo.
-    if (!acc.photo) continue;
-    out.push({
-      key,
-      brand: (acc.cheapest.brand || '').trim(),
-      model: prettyModelName((acc.cheapest.model || '').trim()),
-      minPrice: acc.cheapestPrice,
-      href: productUrl(acc.cheapest),
-      image: acc.photo,
-      stock: acc.stock,
-    });
-  }
-  return out;
-}
 
 export function loadHomeModels(): Promise<HomeModel[]> {
   if (!modelsPromise) {
@@ -140,9 +38,17 @@ export function loadHomeModels(): Promise<HomeModel[]> {
   return modelsPromise;
 }
 
-export function useHomeModels(): { models: HomeModel[]; loading: boolean } {
-  const [state, setState] = useState<{ models: HomeModel[]; loading: boolean }>({ models: [], loading: true });
+// `initial` = modèles calculés CÔTÉ SERVEUR (page.tsx → getStorefrontModels) :
+// les cartes et leurs liens sont dans le HTML initial et le navigateur ne
+// télécharge plus le catalogue complet. Sans données serveur (DB injoignable
+// au rendu → initial undefined), on retombe sur le chargement client d'avant.
+export function useHomeModels(initial?: HomeModel[]): { models: HomeModel[]; loading: boolean } {
+  const seeded = initial !== undefined;
+  const [state, setState] = useState<{ models: HomeModel[]; loading: boolean }>(
+    seeded ? { models: initial as HomeModel[], loading: false } : { models: [], loading: true },
+  );
   useEffect(() => {
+    if (seeded) return;
     let alive = true;
     loadHomeModels().then((models) => {
       if (alive) setState({ models, loading: false });
@@ -150,7 +56,7 @@ export function useHomeModels(): { models: HomeModel[]; loading: boolean } {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [seeded]);
   return state;
 }
 
@@ -218,16 +124,9 @@ const chipClass =
   'inline-flex items-center h-11 px-5 rounded-full border border-[#DCE2EC] text-[15px] font-semibold text-[#0A0F1E] whitespace-nowrap shadow-[inset_0_1px_0_#fff,0_2px_6px_-3px_rgba(11,20,55,.18)] hover:border-[#9FB0CF] transition-colors';
 const chipStyle = { background: 'linear-gradient(180deg,#fff,#F6F7FA)' };
 
-export function BestOffers() {
-  const { models, loading } = useHomeModels();
-
-  const wanted = MOST_WANTED
-    .map((name) => models.find((m) => m.model.toLowerCase() === name.toLowerCase()))
-    .filter((m): m is HomeModel => Boolean(m));
-  const rest = [...models]
-    .filter((m) => !wanted.includes(m))
-    .sort((a, b) => b.stock - a.stock || a.minPrice - b.minPrice);
-  const top = [...wanted, ...rest].slice(0, 8);
+export function BestOffers({ initialModels }: { initialModels?: HomeModel[] } = {}) {
+  const { models, loading } = useHomeModels(initialModels);
+  const top = pickMostWanted(models, 8);
 
   return (
     <section className="bg-[#F9F8F5]">

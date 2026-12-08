@@ -6,7 +6,7 @@ import { ArrowLeft, Check, Circle, ShieldCheck, Truck, RotateCcw } from 'lucide-
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { useCart } from '@/store/useCart';
-import { resolveProductImage, onImageErrorToPlaceholder } from '@/lib/productImage';
+import { resolveProductImage, onImageErrorToPlaceholder, optimizedImageSrc } from '@/lib/productImage';
 import { PaymentBadges } from '@/components/products/PaymentBadges';
 import { SHIPPING_DELAY_LABEL } from '@/lib/shipping';
 import type { RawProduct } from '@/lib/productVariants';
@@ -32,7 +32,7 @@ export default function AccessoryDetailClient({ sku }: Props) {
   const brand = (sku.brand || 'd-power').trim();
   const name = (sku.model || 'Accessoire').trim();
   const description = (sku.condition_description || '').trim();
-  const image = resolveProductImage({ brand, model: name, images: sku.images || [] });
+  const image = optimizedImageSrc(resolveProductImage({ brand, model: name, images: sku.images || [] }));
 
   const handleAddToCart = async () => {
     if (comingSoon) return;

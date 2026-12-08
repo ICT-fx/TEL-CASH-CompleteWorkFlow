@@ -19,7 +19,7 @@ import {
 import { colorToCss, displayGradeLabelFr, displayGrade, displayGradeMeta, DISPLAY_GRADE_ORDER } from '@/lib/products';
 import { colorLabelFr } from '@/lib/colors';
 import { resolveProductImage, onImageErrorToPlaceholder } from '@/lib/productImage';
-import { getRealReviewSummary } from '@/lib/realReviews';
+import { googleRatingLabel } from '@/lib/store';
 import { PaymentBadges } from '@/components/products/PaymentBadges';
 import { StickyBuyBar } from '@/components/products/StickyBuyBar';
 import { TechSpecs } from '@/components/products/TechSpecs';
@@ -184,8 +184,9 @@ export default function ProductDetailClient({ initialSku, siblings }: Props) {
 
   // Note du MAGASIN sur Google (vrais avis, cf. realReviews.ts) — jamais
   // présentée comme une note du produit.
-  const storeRating = getRealReviewSummary();
-  const storeRatingLabel = `Magasin noté ${storeRating.average.toFixed(1).replace('.', ',')}/5 sur Google (${storeRating.count} avis)`;
+  // Avant : moyenne des 10 avis saisis à la main (« 5,0/5 (10 avis) »). Désormais
+  // la vraie note publique de la fiche Google (lib/store.ts).
+  const storeRatingLabel = `Magasin noté ${googleRatingLabel()}`;
 
   // Batterie minimum garantie du grade sélectionné (GRADE_BATTERY_MIN, lib/grades.ts).
   const batteryForGrade = displayGradeMeta(selectedGrade)?.battery ?? null;

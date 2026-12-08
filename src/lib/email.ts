@@ -637,3 +637,27 @@ export async function sendDailySummaryEmail(s: DailySummary): Promise<EmailResul
   </div>`;
   return sendEmail(to, subject, html);
 }
+
+// Message du formulaire /contact → boîte de la boutique (merchantEmail).
+export async function sendContactMessageEmail(opts: {
+  name: string;
+  email: string;
+  orderRef?: string;
+  message: string;
+}): Promise<EmailResult> {
+  const name = escapeHtml(opts.name);
+  const email = escapeHtml(opts.email);
+  const order = opts.orderRef ? escapeHtml(opts.orderRef) : '';
+  const message = escapeHtml(opts.message).replace(/\n/g, '<br>');
+  const subject = `Nouveau message du site — ${opts.name.slice(0, 60)}`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:560px;color:#0B1437">
+      <h2 style="margin:0 0 12px">Nouveau message depuis telandcash.fr/contact</h2>
+      <p style="margin:0 0 6px"><b>Nom :</b> ${name}</p>
+      <p style="margin:0 0 6px"><b>Email :</b> <a href="mailto:${email}">${email}</a></p>
+      ${order ? `<p style="margin:0 0 6px"><b>N° de commande :</b> ${order}</p>` : ''}
+      <div style="margin-top:14px;padding:14px;background:#F6F2E9;border-radius:8px;font-size:15px;line-height:1.5">${message}</div>
+      <p style="margin-top:16px;font-size:12px;color:#5A6172">Pour répondre, écrivez à l'adresse ci-dessus.</p>
+    </div>`;
+  return sendEmail(merchantEmail(), subject, html);
+}

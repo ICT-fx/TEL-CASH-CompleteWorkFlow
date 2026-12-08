@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { Star, ExternalLink } from 'lucide-react';
 import { REAL_REVIEWS, reviewInitials, reviewAvatarColor } from '@/lib/realReviews';
+import { GOOGLE_PLACE_URL, googleRatingShort, googleReviewCountLabel } from '@/lib/store';
 
 const GoogleIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -56,7 +57,7 @@ export function Reviews() {
   const baseArr2Extended = [...baseArr2, ...baseArr2];
   const row2 = [...baseArr2Extended, ...baseArr2Extended];
 
-  const googleMapsUrl = "https://www.google.com/maps/place/Tel+and+Cash+Angers/@47.4734511,-0.5521127,17z/data=!3m1!4b1!4m6!3m5!1s0x480879224532671b:0x482a7e7aeb686dcb!8m2!3d47.4734475!4d-0.5495324!16s%2Fg%2F11y6p17ml6?entry=ttu&g_ep=EgoyMDI2MDMyNC4wIKXMDSoASAFQAw%3D%3D";
+  const googleMapsUrl = GOOGLE_PLACE_URL;
 
   return (
     <section className="py-24 bg-white overflow-hidden relative">
@@ -91,7 +92,7 @@ export function Reviews() {
             {/* Rating with sparkles */}
             <div className="flex items-center justify-start gap-4 mt-6">
               <span className="text-4xl font-bold flex items-center gap-2 text-[#0A0F1E] relative">
-                5/5
+                {googleRatingShort() ?? 'Google'}
                 {/* Sparkles around the rating */}
                 <svg width="30" height="30" viewBox="0 0 24 24" className="stroke-yellow-400 fill-none stroke-[1.5px] animate-pulse" style={{strokeLinecap: 'round', strokeLinejoin: 'round'}}>
                   <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z"/>
@@ -104,7 +105,7 @@ export function Reviews() {
               <div className="h-10 w-px bg-slate-200 hidden md:block"></div>
               <div className="flex flex-col text-left">
                 <span className="font-semibold text-lg leading-none mb-1 text-[#0A0F1E]">Satisfaction client</span>
-                <span className="text-sm text-slate-500 leading-none">Retrouvez nos avis sur notre page Google</span>
+                <span className="text-sm text-slate-500 leading-none">{googleReviewCountLabel() ? `${googleReviewCountLabel()} sur notre fiche Google` : 'Retrouvez nos avis sur notre page Google'}</span>
               </div>
             </div>
           </div>

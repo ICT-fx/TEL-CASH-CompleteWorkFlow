@@ -15,7 +15,8 @@
 // chargement ou si l'API ne répond pas.
 
 import Link from 'next/link';
-import { formatFromPrice, useHomeModels } from '@/components/home/BestOffers';
+import { formatFromPrice, useHomeModels, type HomeModel } from '@/components/home/BestOffers';
+import { googleRatingShort, googleReviewCountLabel } from '@/lib/store';
 
 const HERO_CONFIG = {
   model: 'iPhone 14',
@@ -49,8 +50,8 @@ function StarIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-export function Hero() {
-  const { models } = useHomeModels();
+export function Hero({ initialModels }: { initialModels?: HomeModel[] } = {}) {
+  const { models } = useHomeModels(initialModels);
   const live = models.find(
     (m) => m.brand.toLowerCase() === 'apple' && m.model.toLowerCase() === HERO_CONFIG.model.toLowerCase(),
   );
@@ -137,7 +138,7 @@ export function Hero() {
           </Link>
           {/* Mobile : 3 preuves courtes */}
           <ul className="md:hidden m-0 p-0 list-none flex items-center justify-between text-[13px] font-semibold text-white/[.76]">
-            <li className="flex items-center gap-1.5"><StarIcon size={14} /><b className="text-white">5/5</b> Google</li>
+            <li className="flex items-center gap-1.5"><StarIcon size={14} /><b className="text-white">{googleRatingShort() ?? 'Avis'}</b> Google</li>
             <li className="flex items-center gap-1.5">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7FA2FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z" /><path d="m9 12 2 2 4-4" /></svg>
               Garantie 24 mois
@@ -149,7 +150,12 @@ export function Hero() {
           </ul>
           <p className="hidden md:flex m-0 items-center gap-2 text-[15px] font-semibold text-[#47506A]">
             <StarIcon size={18} />
-            <b className="text-[#0A0F1E]">5/5</b> sur Google · +15 000 clients
+            {/* Vraie note de la fiche Google (lib/store.ts) — plus de « 5/5 · +15 000 clients » non prouvé */}
+            {googleRatingShort() ? (
+              <><b className="text-[#0A0F1E]">{googleRatingShort()}</b> sur Google · {googleReviewCountLabel()}</>
+            ) : (
+              <>Avis Google</>
+            )}
           </p>
         </div>
 

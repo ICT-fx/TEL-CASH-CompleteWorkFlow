@@ -69,7 +69,9 @@ export function Header() {
           
           <Link href="/" className="flex items-center">
             <img
-              src="/logo-telcash.png"
+              src="/logo-telcash.webp"
+              width={151}
+              height={40}
               alt="Tel & Cash"
               className="h-10 w-auto object-contain"
             />

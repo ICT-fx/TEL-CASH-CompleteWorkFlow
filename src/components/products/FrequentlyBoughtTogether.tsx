@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getBundleAccessories } from '@/lib/relatedProducts';
 import { formatEur } from '@/lib/price';
 import type { RawProduct } from '@/lib/productVariants';
+import { optimizedImageSrc } from '@/lib/productImage';
 
 interface Props {
   productSkuId: string;
@@ -147,7 +148,7 @@ function BundleCell({ image, label, price }: { image: string; label: string; pri
   return (
     <div className="w-[58px] sm:w-[92px] text-center">
       <div className="w-[46px] h-[46px] sm:w-[84px] sm:h-[84px] bg-[#F6F7F9] rounded-[10px] sm:rounded-[14px] flex items-center justify-center mx-auto mb-1 sm:mb-2 overflow-hidden p-1 sm:p-2">
-        <img src={image} alt={label} className="w-full h-full object-contain" />
+        <img src={optimizedImageSrc(image)} alt={label} loading="lazy" decoding="async" className="w-full h-full object-contain" />
       </div>
       <p className="text-[9px] sm:text-[11px] text-[#7A8190] mb-0.5 leading-[1.25] sm:leading-[1.3] line-clamp-2">{label}</p>
       {price && <p className="text-[10px] sm:text-[12.5px] font-extrabold text-[#0B1437]">{price}</p>}

@@ -5,6 +5,7 @@
 'use client';
 
 import { getProductReviews } from '@/lib/productReviews';
+import { GOOGLE_PLACE_URL as STORE_GOOGLE_URL, googleRatingShort, googleReviewCountLabel } from '@/lib/store';
 
 interface Props {
   brand: string;
@@ -12,10 +13,7 @@ interface Props {
 }
 
 // Fiche Google du magasin (même URL que l'accueil / le JSON-LD Organization).
-const GOOGLE_PLACE_URL =
-  'https://www.google.com/maps/place/Tel+and+Cash+Angers/@47.4734511,-0.5521127,17z/data=!3m1!4b1!4m6!3m5!1s0x480879224532671b:0x482a7e7aeb686dcb!8m2!3d47.4734475!4d-0.5495324!16s%2Fg%2F11y6p17ml6';
-
-const fr1 = (n: number) => n.toFixed(1).replace('.', ',');
+const GOOGLE_PLACE_URL = STORE_GOOGLE_URL;
 
 export function ProductReviews({ brand, model }: Props) {
   const bundle = getProductReviews(brand, model);
@@ -28,7 +26,7 @@ export function ProductReviews({ brand, model }: Props) {
             Avis Google du magasin
           </h2>
           <span className="text-[14px] font-semibold text-[#47506A]">
-            {fr1(bundle.average)} sur 5 · {bundle.count} avis
+            {googleRatingShort() ? `${googleRatingShort()} · ${googleReviewCountLabel()}` : 'Avis Google'}
           </span>
         </div>
         <a
@@ -59,7 +57,7 @@ export function ProductReviews({ brand, model }: Props) {
         rel="noopener noreferrer"
         className="md:hidden inline-flex items-center min-h-[44px] text-[14px] font-bold text-[#2457E6]"
       >
-        Lire les {bundle.count} avis sur Google
+        {googleReviewCountLabel() ? `Lire les ${googleReviewCountLabel()} sur Google` : 'Lire les avis sur Google'}
       </a>
     </section>
   );

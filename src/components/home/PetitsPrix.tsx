@@ -5,12 +5,12 @@
 // mutualisée) : modèles dont le prix « dès » est < 300 €, triés par prix.
 
 import Link from 'next/link';
-import { HomeProductCard, ProductCardSkeleton, useHomeModels } from '@/components/home/BestOffers';
+import { HomeProductCard, ProductCardSkeleton, useHomeModels, type HomeModel } from '@/components/home/BestOffers';
 
 const MAX_PRICE = 300;
 
-export function PetitsPrix() {
-  const { models, loading } = useHomeModels();
+export function PetitsPrix({ initialModels }: { initialModels?: HomeModel[] } = {}) {
+  const { models, loading } = useHomeModels(initialModels);
   const cheap = models
     .filter((m) => m.minPrice < MAX_PRICE)
     .sort((a, b) => a.minPrice - b.minPrice)
