@@ -197,3 +197,8 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 
 ## Run 2026-12-07 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : seul changement sur main depuis le 06/12 = journal SEO (PR #47) ; aucun changement de code depuis le 23/11 ; aucune mention « Phone Cash » ; garantie 24 mois alignée. Backlog P0 à P2 terminé. En attente : P1.10 (jetons Search Console/Bing), guide « quel iPhone choisir » (durées iOS non vérifiables), arbitrages Yanis/Édouard inchangés.
+
+## Run 2026-12-08 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable sur main : aucun changement de code depuis le 23/11 ; aucune mention « Phone Cash » ; garantie 24 mois alignée. Backlog P0 à P2 terminé.
+- Constat : PR #49 ouverte (branche claude/seo-premiere-place-angers, session de Yanis, 07/12) — pages rachat/réparation/magasin/téléphone reconditionné Angers, catalogue rendu serveur, flux Merchant, formulaire contact (Resend), 55 fichiers. Pas de « Phone Cash », pas d'AggregateRating. Aucun patch SEO ici pour éviter les conflits avec #49 ; à relire après son merge (doublons possibles avec /iphone-reconditionne-angers, sitemap, llms.txt).
+- En attente : P1.10 (jetons Search Console/Bing), guide « quel iPhone choisir » (durées iOS non vérifiables), arbitrages Yanis/Édouard inchangés.
