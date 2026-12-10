@@ -218,3 +218,7 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 ## Run 2026-12-09 (branche claude/tel-cash-seo = main après merge de la PR #49)
 - Relecture de la PR #49 fusionnée le 08/12 (55 fichiers) : aucune mention « Phone Cash », pas d'AggregateRating, garantie 24 mois et retours 14 jours (choix Yanis du 14/10) cohérents sur les nouvelles pages ; les 4 pages Angers ont canonical + title + JSON-LD, sont dans le sitemap, IndexNow et llms.txt ; `tsc --noEmit` OK, tests seoLocal 7/7. Aucun doublon à corriger, rien à patcher.
 - En attente : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus encore au catalogue ? — absent de la liste de marques de /telephone-reconditionne-angers et llms.txt), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard inchangés.
+
+## Run 2026-12-10 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable : seul changement sur main depuis le 09/12 = journal SEO (PR #51) ; aucune mention « Phone Cash » ; aucune garantie « 12 mois » restante. Constat : PR #52 ouverte (fix/security-next-15.5.29, montée Next.js 15.5.29 + npm audit fix) — hors périmètre SEO, non touchée.
+- En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
