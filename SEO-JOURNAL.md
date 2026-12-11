@@ -222,3 +222,7 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 ## Run 2026-12-10 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : seul changement sur main depuis le 09/12 = journal SEO (PR #51) ; aucune mention « Phone Cash » ; aucune garantie « 12 mois » restante. Constat : PR #52 ouverte (fix/security-next-15.5.29, montée Next.js 15.5.29 + npm audit fix) — hors périmètre SEO, non touchée.
 - En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
+
+## Run 2026-12-11 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable : seul changement sur main depuis le 10/12 = journal SEO (PR #53) ; aucune mention « Phone Cash » ; aucune garantie « 12 mois » (seules occurrences = filtres de période de l'admin). PR #52 (montée Next.js) toujours ouverte, hors périmètre SEO, non touchée.
+- En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
