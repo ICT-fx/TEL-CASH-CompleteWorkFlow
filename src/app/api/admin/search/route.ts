@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { requireAdmin } from '@/lib/auth';
+import { getAdminAccess, requireAdmin } from '@/lib/auth';
+import { allowed } from '@/lib/admin/permissions';
 import { buildOrderNumberMap } from '@/lib/orderNumber';
 import { fetchAll } from '@/lib/admin/sales';
 import { orderCustomerLabel } from '@/lib/orderCustomer';
@@ -17,7 +18,7 @@ const eur = (n: unknown) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR'
 
 export async function GET(request: Request) {
   try {
-    const { response } = await requireAdmin();
+    const { profile, response } = await requireAdmin();
     if (response) return response;
     const q = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 60);
     if (q.length < 2) return NextResponse.json({ hits: [] });
@@ -95,7 +96,9 @@ export async function GET(request: Request) {
         href: `/admin/products/${p.id}`,
       });
     }
-    return NextResponse.json({ hits });
+    // Un employé ne voit que les résultats des rubriques qui lui sont ouvertes.
+    const access = await getAdminAccess(profile);
+    return NextResponse.json({ hits: hits.filter((h) => allowed(access, h.href)) });
   } catch {
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }

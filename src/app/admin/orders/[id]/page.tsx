@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { PurchasePriceInput } from '@/components/admin/PurchasePriceInput';
 import {
   ArrowLeft, FileText, Truck, PackageCheck, MapPin, CreditCard,
   ExternalLink, ChevronRight, ChevronDown, XCircle, ImagePlus, Trash2, ShieldCheck, Store,
@@ -58,6 +59,9 @@ interface OrderItem {
   product_name?: string | null;
   product_sku?: string | null;
   product?: Product | null;
+  // Prix d'achat réel saisi + prix fournisseur indicatif (accès « finances » seulement).
+  real_cost?: number | null;
+  indicative_cost?: number | null;
 }
 
 interface Order {
@@ -104,7 +108,8 @@ export default function AdminOrderDetailPage() {
   const [pickupCodeInput, setPickupCodeInput] = useState('');
   const [verifyingCode, setVerifyingCode] = useState(false);
   const [verifyResult, setVerifyResult] = useState<{ valid: boolean; message: string } | null>(null);
-  const [margin, setMargin] = useState<{ amount: number | null; pct: number | null; estimated: boolean; partial: boolean } | null>(null);
+  const [margin, setMargin] = useState<{ amount: number | null; pct: number | null; status: 'ok' | 'missing' | 'unavailable'; missing: number; cost: number | null; indicativeCost: number | null } | null>(null);
+  const [canSeeMoney, setCanSeeMoney] = useState(false);
 
   const load = async () => {
     const res = await fetch(`/api/admin/orders/${id}`);
@@ -115,6 +120,7 @@ export default function AdminOrderDetailPage() {
     setBoxtalConfigured(data.boxtalConfigured !== false);
     setBoxtalError(data.boxtalError || null);
     setMargin(data.margin || null);
+    setCanSeeMoney(Boolean(data.canSeeMoney));
   };
 
   // Génère (ou régénère) le bordereau Boxtal/Chronopost pour cette commande.
@@ -477,6 +483,16 @@ export default function AdminOrderDetailPage() {
         busy={updating}
       />
 
+      {canSeeMoney && margin?.status === 'missing' && ['paid', 'supplier_ordered', 'shipped', 'delivered'].includes(order.status) && (
+        <a href="#prix-achat" className="bo-pp-nudge">
+          <b>Prix d&apos;achat à saisir</b>
+          <span>
+            Note ce que tu as vraiment payé l&apos;appareil{order.status === 'delivered' ? '' : isPickup ? ' avant le retrait' : ' avant l’expédition'}.
+            Tant qu&apos;il manque, cette vente n&apos;est pas comptée dans tes marges.
+          </span>
+        </a>
+      )}
+
       {/* Two-column body */}
       <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 16 }} className="admin-order-grid">
         {/* LEFT: items + totals */}
@@ -524,6 +540,18 @@ export default function AdminOrderDetailPage() {
                         <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: 2 }}>
                           Quantité : {item.quantity}
                         </div>
+                        {canSeeMoney && margin?.status !== 'unavailable' && (
+                          <div style={{ marginTop: 10 }}>
+                            <div style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: 4, fontWeight: 500 }}>Prix d&apos;achat réel{item.quantity > 1 ? ' (à l’unité)' : ''}</div>
+                            <PurchasePriceInput
+                              orderId={order.id}
+                              itemId={item.id}
+                              value={item.real_cost ?? null}
+                              indicative={item.indicative_cost ?? null}
+                              onSaved={() => load()}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -545,15 +573,19 @@ export default function AdminOrderDetailPage() {
             <div style={{ borderTop: '0.5px solid #e2e8f0', marginTop: 6, paddingTop: 10 }}>
               <TotalRow label="Total" value={`${totals.total.toFixed(2)} €`} strong />
             </div>
-            {/* Marge : lecture seule, même calcul que la liste des commandes (lib/admin/orderMargin). */}
-            <div className="bo-od-margin">
-              <span>Marge {margin?.estimated ? <em title="Prix d'achat pas enregistré au moment de la vente : estimé avec le prix fournisseur actuel">estimée</em> : null}</span>
-              {margin && margin.amount != null ? (
-                <b className={margin.pct != null && margin.pct < 15 ? 'bad' : margin.pct != null && margin.pct < 20 ? 'warn' : 'ok'}>
-                  {margin.estimated ? '≈ ' : ''}{margin.amount.toFixed(2).replace('.', ',')} €{margin.pct != null ? ` · ${margin.pct.toLocaleString('fr-FR')} %` : ''}
-                </b>
-              ) : <b className="none">prix d&apos;achat inconnu</b>}
-            </div>
+            {/* Marge = prix de vente − prix d'achat RÉEL saisi (lib/admin/purchasePrice). */}
+            {canSeeMoney && (
+              <div className="bo-od-margin" id="prix-achat">
+                <span>Marge</span>
+                {margin && margin.amount != null ? (
+                  <b className={margin.pct != null && margin.pct < 15 ? 'bad' : margin.pct != null && margin.pct < 20 ? 'warn' : 'ok'}>
+                    {margin.amount.toFixed(2).replace('.', ',')} €{margin.pct != null ? ` · ${margin.pct.toLocaleString('fr-FR')} %` : ''}
+                  </b>
+                ) : margin?.status === 'unavailable'
+                  ? <b className="none">bientôt disponible</b>
+                  : <b className="none" style={{ color: '#b45309' }}>saisis le prix d&apos;achat</b>}
+              </div>
+            )}
           </Section>
         </div>
 

@@ -5,7 +5,7 @@ import type { Rounding, ScopeLevel } from '@/lib/margins';
 
 const NO_STORE: RequestInit = { cache: 'no-store' };
 
-interface StatsResp { totalMarginEuro: number; salesCount: number; avgMarginPct: number; }
+interface StatsResp { totalMarginEuro: number; salesCount: number; avgMarginPct: number; missing?: number; ready?: boolean }
 interface PreviewRow {
   productId: string; brand: string; model: string; grade: string | null;
   storage: string | null; color: string | null; cost: number;
@@ -168,6 +168,11 @@ export default function MarginsPage() {
         <StatCard label="Ventes comptabilisées" value={stats ? String(stats.salesCount) : '—'} />
         <StatCard label="Marge moyenne" value={stats ? pct(stats.avgMarginPct) : '—'} />
       </div>
+      <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '-12px 0 24px' }}>
+        Calculé uniquement avec les prix d&apos;achat réels saisis sur chaque vente.
+        {stats?.missing ? ` ${stats.missing} article${stats.missing > 1 ? 's' : ''} vendu${stats.missing > 1 ? 's' : ''} sans prix d'achat ne ${stats.missing > 1 ? 'sont' : 'est'} pas compté${stats.missing > 1 ? 's' : ''}. ` : ' '}
+        <a href="/admin/ventes#a-completer" style={{ color: '#1d4ed8' }}>Compléter les prix d&apos;achat</a>
+      </p>
 
       <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 16, marginBottom: 24 }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 500, color: '#0f172a' }}>

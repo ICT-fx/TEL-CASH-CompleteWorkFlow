@@ -606,6 +606,8 @@ export interface DailySummary {
   net: number;
   orders: number;
   margin: number | null;
+  /** Ventes dont le prix d'achat réel n'est pas encore saisi (pas dans la marge). */
+  missingPrice?: number;
   todo: { label: string; n: number; href: string }[];
   sales: { label: string; amount: number }[];
 }
@@ -628,6 +630,7 @@ export async function sendDailySummaryEmail(s: DailySummary): Promise<EmailResul
         <td style="width:8px"></td>
         <td style="background:#F3F7FF;border-radius:10px;padding:12px"><div style="font-size:12px;color:#5A6172">Marge</div><div style="font-size:22px;font-weight:800">${s.margin == null ? '—' : eur(s.margin)}</div></td>
       </tr></table>
+      ${s.missingPrice ? `<p style="margin:-6px 0 16px;font-size:13px;color:#B45309">${s.missingPrice} vente${s.missingPrice > 1 ? 's' : ''} sans prix d’achat saisi, pas compté${s.missingPrice > 1 ? 'es' : 'e'} dans la marge${appUrl ? ` · <a href="${appUrl}/admin/ventes#a-completer" style="color:#2F6BFF">compléter</a>` : ''}</p>` : ''}
       ${s.sales.length ? `<p style="margin:0 0 6px;font-weight:700;font-size:14px">Vendu</p>
       <table style="width:100%;border-collapse:collapse;margin-bottom:16px">${s.sales.map((l) => `<tr><td style="padding:5px 0;font-size:14px">${escapeHtml(l.label)}</td><td style="padding:5px 0;font-size:14px;text-align:right;font-weight:700">${eur(l.amount)}</td></tr>`).join('')}</table>` : ''}
       <p style="margin:0 0 6px;font-weight:700;font-size:14px">${todo.length ? 'Pour demain' : 'Rien en attente pour demain'}</p>

@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { requireAdmin } from '@/lib/auth';
+import { getAdminAccess, requireAdmin } from '@/lib/auth';
+import { can } from '@/lib/admin/permissions';
+import { loadRealCosts, realOrderMargin } from '@/lib/admin/purchasePrice';
 import { buildOrderNumberMap } from '@/lib/orderNumber';
 import { stripPickupCodeSecrets } from '@/lib/pickupCode';
-import { loadSupplierCostIndex, orderMargin, type MarginItem } from '@/lib/admin/orderMargin';
+import { loadSupplierCostIndex, type MarginItem } from '@/lib/admin/orderMargin';
 import { fetchAll } from '@/lib/admin/sales';
 
 // GET /api/admin/orders — List all orders
@@ -78,21 +80,23 @@ export async function GET(request: Request) {
     const orderIds = (orders || []).map((o) => o.id);
     const itemsByOrder = new Map<
       string,
-      { title: string; quantity: number; storage: string | null; color: string | null; grade: string | null }[]
+      { id: string; title: string; quantity: number; price: number; storage: string | null; color: string | null; grade: string | null; real_cost?: number | null; indicative_cost?: number | null }[]
     >();
     const marginItemsByOrder = new Map<string, MarginItem[]>();
     if (orderIds.length > 0) {
       const { data: items } = await supabase
         .from('order_items')
-        .select('order_id, product_name, quantity, price_at_purchase, cost_at_purchase, product:products(brand, model, storage_capacity, color, grade, brand_k, model_k, storage_k, grade_k, color_k)')
+        .select('id, order_id, product_name, quantity, price_at_purchase, cost_at_purchase, product:products(brand, model, storage_capacity, color, grade, brand_k, model_k, storage_k, grade_k, color_k)')
         .in('order_id', orderIds);
       for (const it of items || []) {
         const p = (it as any).product;
         const title = [p?.brand, p?.model].filter(Boolean).join(' ') || (it as any).product_name || 'Produit';
         const list = itemsByOrder.get((it as any).order_id) || [];
         list.push({
+          id: (it as any).id,
           title,
           quantity: (it as any).quantity ?? 1,
+          price: Number((it as any).price_at_purchase) || 0,
           storage: p?.storage_capacity ?? null,
           color: p?.color ?? null,
           grade: p?.grade ?? null,
@@ -109,20 +113,47 @@ export async function GET(request: Request) {
       }
     }
 
-    // Prix fournisseur actuels (lignes miroir du flux) pour les modèles vendus :
-    // sert à estimer la marge quand le coût n'a pas été figé à l'achat. Lecture seule.
-    const supplierIndex = await loadSupplierCostIndex(
-      supabase, Array.from(marginItemsByOrder.values()).flat().map((m) => m.keys?.model_k));
+    // Marge = prix de vente − prix d'achat RÉEL saisi par Édouard (lib/admin/purchasePrice).
+    // Le prix fournisseur actuel n'est qu'une indication à côté du champ de saisie.
+    // Ces chiffres ne sont envoyés qu'aux comptes qui ont l'accès « Ventes, marges et prix d'achat ».
+    const access = await getAdminAccess(profile);
+    const showMoney = can(access, 'finances');
+    const supplierIndex = showMoney
+      ? await loadSupplierCostIndex(supabase, Array.from(marginItemsByOrder.values()).flat().map((m) => m.keys?.model_k))
+      : null;
+    const real = showMoney ? await loadRealCosts(supabase, orderIds) : null;
+    if (showMoney && supplierIndex && real) {
+      for (const [orderId, list] of itemsByOrder) {
+        const mList = marginItemsByOrder.get(orderId) || [];
+        list.forEach((it, i) => {
+          it.real_cost = real.byItem.get(it.id) ?? null;
+          it.indicative_cost = supplierIndex.lookup(mList[i]?.keys ?? null);
+        });
+      }
+    }
 
-    const numberedOrders = (orders || []).map((o) => ({
-      ...stripPickupCodeSecrets(o),
-      order_number: numberMap.get(o.id) ?? null,
-      items: itemsByOrder.get(o.id) || [],
-      margin: orderMargin(marginItemsByOrder.get(o.id) || [], supplierIndex.lookup, Number((o as any).discount_amount) || 0),
-    }));
+    const numberedOrders = (orders || []).map((o) => {
+      const items = itemsByOrder.get(o.id) || [];
+      const base = {
+        ...stripPickupCodeSecrets(o),
+        order_number: numberMap.get(o.id) ?? null,
+        items: showMoney ? items : items.map(({ real_cost: _r, indicative_cost: _i, ...rest }) => rest),
+      };
+      if (!showMoney || !real) return base;
+      return {
+        ...base,
+        margin: realOrderMargin(
+          items.map((it) => ({ quantity: it.quantity, price: it.price, realCost: it.real_cost ?? null, indicativeCost: it.indicative_cost ?? null })),
+          Number((o as any).discount_amount) || 0,
+          real.available,
+        ),
+      };
+    });
 
     return NextResponse.json({
       orders: numberedOrders,
+      canSeeMoney: showMoney,
+      purchasePriceReady: real?.available ?? null,
       counts,
       pagination: { page, limit, total: count || 0 },
     });

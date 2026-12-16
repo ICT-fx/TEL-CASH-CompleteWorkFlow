@@ -26,7 +26,7 @@ interface Today {
   week: {
     net: number; netDelta: number | null; orders: number; ordersDiff: number;
     avgBasket: number; avgBasketDelta: number | null; refunded: number;
-    margin: number; marginKnown: boolean; days: { date: string; total: number }[];
+    margin: number | null; marginNet?: number | null; marginKnown: boolean; missingWeek?: number | null; marginReady?: boolean; days: { date: string; total: number }[];
   };
   alerts: {
     bestSellersLow: {
@@ -108,7 +108,7 @@ export default function AdminTodayPage() {
   }
 
   const { actions: a, week: w, alerts } = data;
-  const marginPct = w.net > 0 ? Math.round((w.margin / w.net) * 100) : null;
+  const marginPct = w.margin != null && w.marginNet ? Math.round((w.margin / w.marginNet) * 100) : null;
   const alertCount = alerts.bestSellersLow.length + (a.waitingSupplier > 0 ? 1 : 0);
 
   const cards = [
@@ -173,14 +173,25 @@ export default function AdminTodayPage() {
               <p className="bo-kpi-v">{w.orders ? eur(w.avgBasket) : '—'}</p>
               <Delta value={pct(w.avgBasketDelta)} />
             </div>
-            <div>
-              <p className="bo-kpi-l">Marge brute</p>
-              <p className="bo-kpi-v">{w.orders ? eur(w.margin) : '—'}</p>
-              <p className="bo-kpi-d bo-muted">
-                {marginPct != null ? `${marginPct} % du CA` : ' '}
-                {!w.marginKnown ? ' · coût manquant sur certaines lignes' : ''}
-              </p>
-            </div>
+            {w.margin != null ? (
+              <div>
+                <p className="bo-kpi-l">Marge brute</p>
+                <p className="bo-kpi-v">{w.orders && (w.missingWeek ?? 0) < w.orders ? eur(w.margin) : '—'}</p>
+                <p className="bo-kpi-d bo-muted">
+                  {marginPct != null ? `${marginPct} % des ventes comptées` : ' '}
+                </p>
+                {(w.missingWeek ?? 0) > 0 && w.marginReady !== false && (
+                  <Link href="/admin/ventes#a-completer" className="bo-kpi-why" style={{ color: '#B45309' }}>
+                    {w.missingWeek} vente{(w.missingWeek ?? 0) > 1 ? 's' : ''} sans prix d&apos;achat, pas comptée{(w.missingWeek ?? 0) > 1 ? 's' : ''} · compléter
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <div>
+                <p className="bo-kpi-l">Ventes de la semaine</p>
+                <p className="bo-kpi-v">{w.orders}</p>
+              </div>
+            )}
           </div>
           <WeekLine days={w.days} />
           {w.refunded > 0 && <p className="bo-muted" style={{ marginTop: 8 }}>{eur(w.refunded)} remboursés sur la période, déjà déduits.</p>}

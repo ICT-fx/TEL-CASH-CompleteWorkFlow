@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { deltaPct, fetchAll, isCountedSale, loadSales, summarize } from '@/lib/admin/sales';
-import { loadSupplierCostIndex, orderMargin, type MarginItem } from '@/lib/admin/orderMargin';
+import { loadSupplierCostIndex } from '@/lib/admin/orderMargin';
+import { loadRealCosts, realOrderMargin, type RealMarginLine } from '@/lib/admin/purchasePrice';
 import { parisDayKey, parisMidnight, parisMonthKey, parisStartOfDay } from '@/lib/admin/parisTime';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -36,13 +37,13 @@ export async function GET(request: Request) {
     const sales = all.filter((o) => o.createdAt >= since && isCountedSale(o));
 
     // Lignes de commande + clés de variante, par paquets.
-    type Row = { order_id: string; quantity: number | null; price_at_purchase: number | string | null; cost_at_purchase: number | string | null; product_name: string | null; product: unknown };
+    type Row = { id: string; order_id: string; quantity: number | null; price_at_purchase: number | string | null; cost_at_purchase: number | string | null; product_name: string | null; product: unknown };
     const ids = sales.map((o) => o.id);
     const rows: Row[] = [];
     for (let i = 0; i < ids.length; i += 150) {
       rows.push(...await fetchAll<Row>((from, to) => db
         .from('order_items')
-        .select('order_id, quantity, price_at_purchase, cost_at_purchase, product_name, product:products(brand, model, storage_capacity, grade, brand_k, model_k, storage_k, grade_k, color_k)')
+        .select('id, order_id, quantity, price_at_purchase, cost_at_purchase, product_name, product:products(brand, model, storage_capacity, grade, brand_k, model_k, storage_k, grade_k, color_k)')
         .in('order_id', ids.slice(i, i + 150))
         .range(from, to)));
     }
@@ -56,31 +57,51 @@ export async function GET(request: Request) {
       for (const d of data ?? []) discountOf.set(d.id as string, Number(d.discount_amount) || 0);
     }
 
-    const toItem = (r: Row): MarginItem => {
+    // Prix d'achat RÉELS saisis par Édouard : seule base de la marge.
+    const real = await loadRealCosts(db, ids);
+    const toLine = (r: Row): RealMarginLine => {
       const pr = prodOf(r);
       return {
         quantity: r.quantity ?? 1,
         price: Number(r.price_at_purchase) || 0,
-        costAtPurchase: r.cost_at_purchase == null ? null : Number(r.cost_at_purchase),
-        keys: pr ? { brand_k: pr.brand_k ?? null, model_k: pr.model_k ?? null, storage_k: pr.storage_k ?? null, grade_k: pr.grade_k ?? null, color_k: pr.color_k ?? null } : null,
+        realCost: real.byItem.get(r.id) ?? null,
+        indicativeCost: index.lookup(pr ? { brand_k: pr.brand_k ?? null, model_k: pr.model_k ?? null, storage_k: pr.storage_k ?? null, grade_k: pr.grade_k ?? null, color_k: pr.color_k ?? null } : null),
       };
     };
 
     // Marge par commande (au prorata de ce qui reste encaissé si remboursement partiel).
+    // Une vente sans prix d'achat saisi n'entre PAS dans la marge.
     const byOrder = new Map<string, Row[]>();
     for (const r of rows) byOrder.set(r.order_id, [...(byOrder.get(r.order_id) ?? []), r]);
-    let marginTotal = 0, marginRevenue = 0, estimatedOrders = 0, unknownOrders = 0;
+    let marginTotal = 0, marginRevenue = 0, pricedOrders = 0;
     const marginOf = new Map<string, number>();
+    const missing: { id: string; date: string; label: string; price: number; indicative: number | null; items: { id: string; label: string; price: number; quantity: number; indicative: number | null; real: number | null }[] }[] = [];
+    const labelOf = (r: Row) => {
+      const pr = prodOf(r);
+      return pr ? [[pr.brand, pr.model].filter(Boolean).join(' '), pr.storage_capacity, pr.grade ? `grade ${pr.grade}` : null].filter(Boolean).join(' · ') : (r.product_name || 'Produit');
+    };
     for (const o of sales) {
-      const m = orderMargin((byOrder.get(o.id) ?? []).map(toItem), index.lookup, discountOf.get(o.id) ?? 0);
-      if (m.amount == null) { unknownOrders += 1; continue; }
+      const orderRows = byOrder.get(o.id) ?? [];
+      const m = realOrderMargin(orderRows.map(toLine), discountOf.get(o.id) ?? 0, real.available);
+      if (m.amount == null) {
+        missing.push({
+          id: o.id,
+          date: o.createdAt.toISOString(),
+          label: orderRows.map(labelOf).join(' + ') || 'Commande',
+          price: o.gross,
+          indicative: m.indicativeCost,
+          items: orderRows.map((r) => ({ id: r.id, label: labelOf(r), price: Number(r.price_at_purchase) || 0, quantity: r.quantity ?? 1, indicative: toLine(r).indicativeCost ?? null, real: real.byItem.get(r.id) ?? null })),
+        });
+        continue;
+      }
       const ratio = o.gross > 0 ? o.net / o.gross : 1;
       const amt = m.amount * ratio;
       marginOf.set(o.id, amt);
       marginTotal += amt;
       marginRevenue += o.net;
-      if (m.estimated) estimatedOrders += 1;
+      pricedOrders += 1;
     }
+    missing.sort((a, b) => b.date.localeCompare(a.date));
 
     // Série par jour (ou par mois sur 12 mois).
     const buckets: { key: string; label: string; net: number; margin: number }[] = [];
@@ -104,17 +125,17 @@ export async function GET(request: Request) {
       buckets[i].margin += marginOf.get(o.id) ?? 0;
     }
 
-    // Par modèle (marque + modèle + stockage + grade).
+    // Par modèle (marque + modèle + stockage + grade) : seulement les ventes avec prix d'achat saisi.
     const models = new Map<string, { label: string; qty: number; revenue: number; margin: number; known: number; estimated: boolean }>();
     for (const r of rows) {
-      const pr = prodOf(r);
-      const label = pr ? [[pr.brand, pr.model].filter(Boolean).join(' '), pr.storage_capacity, pr.grade ? `grade ${pr.grade}` : null].filter(Boolean).join(' · ') : (r.product_name || 'Produit');
-      const it = toItem(r);
-      const m = orderMargin([it], index.lookup);
+      if (!marginOf.has(r.order_id)) continue;
+      const label = labelOf(r);
+      const ln = toLine(r);
+      const m = realOrderMargin([ln]);
       const cur2 = models.get(label) ?? { label, qty: 0, revenue: 0, margin: 0, known: 0, estimated: false };
-      cur2.qty += it.quantity;
-      cur2.revenue += it.price * it.quantity;
-      if (m.amount != null) { cur2.margin += m.amount; cur2.known += it.price * it.quantity; cur2.estimated ||= m.estimated; }
+      cur2.qty += ln.quantity;
+      cur2.revenue += ln.price * ln.quantity;
+      if (m.amount != null) { cur2.margin += m.amount; cur2.known += ln.price * ln.quantity; }
       models.set(label, cur2);
     }
     const byModel = Array.from(models.values())
@@ -129,8 +150,10 @@ export async function GET(request: Request) {
         orders: cur.orders, ordersDiff: cur.orders - prev.orders,
         avgBasket: cur.avgBasket, refunded: cur.refunded,
         margin: Math.round(marginTotal), marginPct: marginRevenue > 0 ? Math.round((marginTotal / marginRevenue) * 1000) / 10 : null,
-        estimatedOrders, unknownOrders,
+        pricedOrders, unknownOrders: missing.length, estimatedOrders: 0,
       },
+      purchasePriceReady: real.available,
+      missing: missing.slice(0, 100),
       series: buckets.map((b) => ({ ...b, net: Math.round(b.net), margin: Math.round(b.margin) })),
       byModel,
     });

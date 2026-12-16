@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { requireAdmin } from '@/lib/auth';
+import { getAdminAccess, requireAdmin } from '@/lib/auth';
+import { can } from '@/lib/admin/permissions';
+import { loadRealCosts, realOrderMargin } from '@/lib/admin/purchasePrice';
 import { buildOrderNumberMap } from '@/lib/orderNumber';
 import { stripPickupCodeSecrets } from '@/lib/pickupCode';
 import { deltaPct, fetchAll, isCountedSale, loadSales, summarize } from '@/lib/admin/sales';
@@ -14,9 +16,10 @@ const DAY = 24 * 60 * 60 * 1000;
 // et alertes. Lecture seule.
 export async function GET() {
   try {
-    const { response } = await requireAdmin();
+    const { profile, response } = await requireAdmin();
     if (response) return response;
     const db = createAdminClient();
+    const showMoney = can(await getAdminAccess(profile), 'finances');
 
     const now = new Date();
     // Jours au sens de Paris (le serveur tourne en UTC).
@@ -46,7 +49,7 @@ export async function GET() {
     const weekIds = new Set(sales.filter((o) => o.createdAt >= since7 && isCountedSale(o)).map((o) => o.id));
     // Lignes des ventes des 30 derniers jours, par paquets d'ids (URL courte).
     type Item = {
-      order_id: string; quantity: number | null;
+      id: string; order_id: string; quantity: number | null;
       price_at_purchase: number | string | null; cost_at_purchase: number | string | null;
       product: unknown;
     };
@@ -56,25 +59,43 @@ export async function GET() {
       const chunk = saleIds.slice(i, i + 150);
       const rows = await fetchAll<Item>((from, to) => db
         .from('order_items')
-        .select('order_id, quantity, price_at_purchase, cost_at_purchase, product:products(brand, model)')
+        .select('id, order_id, quantity, price_at_purchase, cost_at_purchase, product:products(brand, model)')
         .in('order_id', chunk)
         .range(from, to));
       items30.push(...rows);
     }
 
-    let marginWeek = 0;
-    let marginKnown = true;
+    // Marge de la semaine = ventes dont Édouard a saisi le prix d'achat réel
+    // (lib/admin/purchasePrice). Les autres ne comptent pas, on dit combien.
     const soldByModel = new Map<string, number>();
+    const weekItems = new Map<string, Item[]>();
     for (const it of items30) {
       const qty = it.quantity || 1;
       const raw = it.product as { brand?: string | null; model?: string | null } | { brand?: string | null; model?: string | null }[] | null;
       const p = Array.isArray(raw) ? raw[0] : raw;
       const model = [p?.brand, p?.model].filter(Boolean).join(' ').trim();
       if (model) soldByModel.set(model, (soldByModel.get(model) ?? 0) + qty);
-      if (!weekIds.has(it.order_id)) continue;
-      if (it.cost_at_purchase == null) { marginKnown = false; continue; }
-      marginWeek += (Number(it.price_at_purchase) - Number(it.cost_at_purchase)) * qty;
+      if (weekIds.has(it.order_id)) weekItems.set(it.order_id, [...(weekItems.get(it.order_id) ?? []), it]);
     }
+    let marginWeek = 0, marginNet = 0, missingWeek = 0;
+    let marginReady = false;
+    if (showMoney && weekIds.size > 0) {
+      const real = await loadRealCosts(db, Array.from(weekIds));
+      marginReady = real.available;
+      const { data: disc } = await db.from('orders').select('id, discount_amount').in('id', Array.from(weekIds));
+      const discountOf = new Map((disc ?? []).map((d) => [d.id as string, Number(d.discount_amount) || 0]));
+      for (const o of sales) {
+        if (!weekIds.has(o.id)) continue;
+        const m = realOrderMargin((weekItems.get(o.id) ?? []).map((it) => ({
+          quantity: it.quantity || 1, price: Number(it.price_at_purchase) || 0, realCost: real.byItem.get(it.id) ?? null,
+        })), discountOf.get(o.id) ?? 0, real.available);
+        if (m.amount == null) { missingWeek += 1; continue; }
+        const ratio = o.gross > 0 ? o.net / o.gross : 1;
+        marginWeek += m.amount * ratio;
+        marginNet += o.net;
+      }
+    }
+    const marginKnown = showMoney && missingWeek === 0;
 
     const days = Array.from({ length: 7 }, (_, i) => ({ date: parisDayKey(parisStartOfDay(now, i - 6)), total: 0 }));
     const dayIndex = new Map(days.map((d, i) => [d.date, i]));
@@ -135,8 +156,11 @@ export async function GET() {
         avgBasket: week.avgBasket,
         avgBasketDelta: deltaPct(week.avgBasket, prevWeek.avgBasket),
         refunded: week.refunded,
-        margin: Math.round(marginWeek * 100) / 100,
+        margin: showMoney ? Math.round(marginWeek * 100) / 100 : null,
+        marginNet: showMoney ? Math.round(marginNet * 100) / 100 : null,
         marginKnown,
+        missingWeek: showMoney ? missingWeek : null,
+        marginReady,
         days,
       },
       alerts: { bestSellersLow, excludedTestOrders },

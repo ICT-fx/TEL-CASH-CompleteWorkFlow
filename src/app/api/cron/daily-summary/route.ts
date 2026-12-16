@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { isEmailConfigured, sendDailySummaryEmail } from '@/lib/email';
 import { fetchAll, isCountedSale, loadSales } from '@/lib/admin/sales';
-import { loadSupplierCostIndex, orderMargin } from '@/lib/admin/orderMargin';
+import { loadRealCosts, realOrderMargin } from '@/lib/admin/purchasePrice';
 
 // Résumé du soir envoyé à la boutique (vercel.json : 17 h UTC = 19 h à Paris
 // l'été, 18 h l'hiver). Lecture seule. ?dryRun=1 renvoie le contenu sans envoyer.
@@ -29,31 +29,28 @@ export async function GET(request: Request) {
   const { orders } = await loadSales(db, { since });
   const today = orders.filter((o) => o.createdAt >= since && isCountedSale(o));
 
-  type Row = { order_id: string; quantity: number | null; price_at_purchase: number | string | null; cost_at_purchase: number | string | null; product_name: string | null; product: unknown };
+  type Row = { id: string; order_id: string; quantity: number | null; price_at_purchase: number | string | null; cost_at_purchase: number | string | null; product_name: string | null; product: unknown };
   const rows = today.length ? await fetchAll<Row>((from, to) => db
     .from('order_items')
-    .select('order_id, quantity, price_at_purchase, cost_at_purchase, product_name, product:products(brand, model, storage_capacity, grade, brand_k, model_k, storage_k, grade_k, color_k)')
+    .select('id, order_id, quantity, price_at_purchase, cost_at_purchase, product_name, product:products(brand, model, storage_capacity, grade, brand_k, model_k, storage_k, grade_k, color_k)')
     .in('order_id', today.map((o) => o.id))
     .range(from, to)) : [];
   type P = { brand?: string; model?: string; storage_capacity?: string; grade?: string; brand_k?: string; model_k?: string; storage_k?: string; grade_k?: string; color_k?: string };
   const prod = (r: Row) => (Array.isArray(r.product) ? r.product[0] : r.product) as P | null;
-  const index = await loadSupplierCostIndex(db, rows.map((r) => prod(r)?.model_k));
+  const real = await loadRealCosts(db, today.map((o) => o.id));
   const { data: disc } = today.length
     ? await db.from('orders').select('id, discount_amount').in('id', today.map((o) => o.id))
     : { data: [] as { id: string; discount_amount: number | null }[] };
   const discountOf = new Map((disc ?? []).map((d) => [d.id as string, Number(d.discount_amount) || 0]));
-  // Marge par commande (remise déduite), puis somme ; null si aucune n'est connue.
+  // Marge réelle (prix d'achat saisi par Édouard) ; les ventes sans prix ne comptent pas.
   let marginSum: number | null = null;
+  let missingPrice = 0;
   for (const o of today) {
-    const m = orderMargin(rows.filter((r) => r.order_id === o.id).map((r) => {
-      const p = prod(r);
-      return {
-        quantity: r.quantity ?? 1, price: Number(r.price_at_purchase) || 0,
-        costAtPurchase: r.cost_at_purchase == null ? null : Number(r.cost_at_purchase),
-        keys: p ? { brand_k: p.brand_k ?? null, model_k: p.model_k ?? null, storage_k: p.storage_k ?? null, grade_k: p.grade_k ?? null, color_k: p.color_k ?? null } : null,
-      };
-    }), index.lookup, discountOf.get(o.id) ?? 0);
-    if (m.amount != null) marginSum = (marginSum ?? 0) + m.amount * (o.gross > 0 ? o.net / o.gross : 1);
+    const m = realOrderMargin(rows.filter((r) => r.order_id === o.id).map((r) => ({
+      quantity: r.quantity ?? 1, price: Number(r.price_at_purchase) || 0, realCost: real.byItem.get(r.id) ?? null,
+    })), discountOf.get(o.id) ?? 0, real.available);
+    if (m.amount == null) { missingPrice += 1; continue; }
+    marginSum = (marginSum ?? 0) + m.amount * (o.gross > 0 ? o.net / o.gross : 1);
   }
 
   const [toPrepare, pickups, returns] = await Promise.all([
@@ -67,6 +64,7 @@ export async function GET(request: Request) {
     net: today.reduce((s, o) => s + o.net, 0),
     orders: today.length,
     margin: marginSum == null ? null : Math.round(marginSum),
+    missingPrice,
     todo: [
       { label: 'commande(s) à préparer', n: toPrepare.count ?? 0, href: '/admin/orders?status=paid' },
       { label: 'client(s) attendu(s) en boutique pour un retrait', n: pickups.count ?? 0, href: '/admin/orders?status=pickup' },

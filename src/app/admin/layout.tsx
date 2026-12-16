@@ -19,7 +19,9 @@ import {
   KeyRound,
   Euro,
   Activity,
+  UserCog,
 } from 'lucide-react';
+import { allowed, type Access, type Permission } from '@/lib/admin/permissions';
 import { CommandPalette, useCommandPalette } from '@/components/admin/CommandPalette';
 
 // Menu regroupé (12 entrées → 6) : chaque entrée couvre plusieurs pages
@@ -80,7 +82,32 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { href: '/admin/returns', label: 'Retours et SAV', icon: RotateCcw, badgeKey: 'pending_returns', match: ['/admin/returns'] },
     ],
   },
+  {
+    title: 'Réglages',
+    items: [
+      { href: '/admin/equipe', label: 'Équipe et accès', icon: UserCog, match: ['/admin/equipe'] },
+    ],
+  },
 ];
+
+// Menu filtré selon les accès du compte (lib/admin/permissions) : un employé
+// ne voit que les rubriques qu'Édouard lui a ouvertes.
+function visibleGroups(access: Access | null) {
+  if (!access) return [];
+  return navGroups
+    .map((g) => ({
+      ...g,
+      items: g.items
+        .map((item) => {
+          const tabs = item.tabs?.filter((t) => allowed(access, t.href));
+          const firstTab = tabs?.[0]?.href;
+          if (item.tabs) return tabs && tabs.length ? { ...item, href: firstTab!, tabs } : null;
+          return allowed(access, item.href) ? item : null;
+        })
+        .filter(Boolean) as NavItem[],
+    }))
+    .filter((g) => g.items.length > 0);
+}
 
 const MOBILE_TABS: { href: string; label: string; icon: typeof Home; exact?: boolean; badgeKey?: BadgeKey }[] = [
   { href: '/admin', label: 'Accueil', icon: Home, exact: true },
@@ -103,6 +130,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authorized, setAuthorized] = useState(false);
+  const [access, setAccess] = useState<Access | null>(null);
   const palette = useCommandPalette();
   const [counts, setCounts] = useState<{ pending_orders: number; pending_returns: number }>({
     pending_orders: 0,
@@ -111,11 +139,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (loading) return; // still loading auth state
-    if (!user || !profile || profile.role !== 'admin') {
+    if (!user || !profile || (profile.role !== 'admin' && profile.role !== 'staff')) {
       router.push('/');
       return;
     }
-    setAuthorized(true);
+    let cancelled = false;
+    fetch('/api/admin/me')
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((me: { isOwner: boolean; permissions: Permission[] }) => {
+        if (cancelled) return;
+        setAccess({ isOwner: me.isOwner, permissions: me.permissions });
+        setAuthorized(true);
+      })
+      .catch(() => { if (!cancelled) router.push('/'); });
+    return () => { cancelled = true; };
   }, [user, profile, loading, router]);
 
   // Refresh sidebar notification counts every 30s while admin is open.
@@ -135,7 +172,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => { cancelled = true; clearInterval(id); };
   }, [authorized, pathname]);
 
-  const activeItem = navGroups.flatMap((g) => g.items).find((i) => isItemActive(i, pathname));
+  const groups = visibleGroups(access);
+  const activeItem = groups.flatMap((g) => g.items).find((i) => isItemActive(i, pathname));
+  const mobileTabs = access ? MOBILE_TABS.filter((t) => allowed(access, t.href)) : [];
 
   const handleLogout = async () => {
     await signOut();
@@ -188,7 +227,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </button>
 
         <nav className="sidebar-nav" aria-label="Menu du back-office">
-          {navGroups.map((group) => (
+          {groups.map((group) => (
             <div key={group.title} className="sidebar-group">
               {!collapsed && <p className="sidebar-group-title">{group.title}</p>}
               {group.items.map((item) => {
@@ -242,7 +281,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
               <div className="sidebar-user-info">
                 <div className="sidebar-user-name">{profile?.full_name || 'Admin'}</div>
-                <div className="sidebar-user-role">Administrateur</div>
+                <div className="sidebar-user-role">{access?.isOwner ? 'Administrateur' : 'Employé'}</div>
               </div>
             </div>
           )}
@@ -288,7 +327,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Barre du bas, téléphone uniquement : les 4 gestes du quotidien + le menu complet. */}
       <nav className="admin-mbar" aria-label="Menu téléphone">
-        {MOBILE_TABS.map((t) => {
+        {mobileTabs.map((t) => {
           const active = t.exact ? pathname === t.href : pathname === t.href || pathname.startsWith(`${t.href}/`);
           const badge = t.badgeKey ? counts[t.badgeKey] : 0;
           return (

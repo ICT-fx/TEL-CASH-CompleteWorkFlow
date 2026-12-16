@@ -182,7 +182,7 @@ export async function loadSales(db: SupabaseClient, opts: { since?: Date } = {})
   });
 
   const [admins, returns] = await Promise.all([
-    db.from('profiles').select('id').eq('role', 'admin'),
+    db.from('profiles').select('id').in('role', ['admin', 'staff']),
     fetchAll<{ order_id: string; refund_amount: number | string | null }>((from, to) =>
       db.from('return_requests').select('order_id, refund_amount')
         .eq('status', 'refunded').range(from, to)),

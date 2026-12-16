@@ -10,8 +10,13 @@ import { shortOrderHash } from '@/lib/orderNumber';
 import { pickupAwareLabel } from '@/lib/orderStatus';
 import { colorLabelFr } from '@/lib/colors';
 import { orderCustomerEmail, orderCustomerLabel, orderCustomerName } from '@/lib/orderCustomer';
+import { PurchasePriceInput } from '@/components/admin/PurchasePriceInput';
 
 interface OrderItemPreview {
+  id: string;
+  price?: number;
+  real_cost?: number | null;
+  indicative_cost?: number | null;
   title: string;
   quantity: number;
   storage: string | null;
@@ -34,7 +39,7 @@ interface Order {
   guest_email?: string | null;
   shipping_address?: { firstName?: string; lastName?: string; phone?: string } | null;
   items?: OrderItemPreview[];
-  margin?: { amount: number | null; pct: number | null; estimated: boolean; partial: boolean };
+  margin?: { amount: number | null; pct: number | null; status: 'ok' | 'missing' | 'unavailable'; missing: number; indicativeCost: number | null };
 }
 
 function itemSpecs(it: OrderItemPreview): string {
@@ -59,19 +64,42 @@ const STATUS_TABS: { key: string; label: string; status: string; delivery?: 'pic
 const eur0 = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} €`;
 
 function MarginCell({ m }: { m?: Order['margin'] }) {
-  if (!m || m.amount == null) {
-    return <span className="bo-mg bo-mg-none" title="Prix d'achat inconnu pour cette commande">—</span>;
+  if (!m || m.status === 'unavailable') {
+    return <span className="bo-mg bo-mg-none" title="Saisie du prix d'achat bientôt disponible">—</span>;
+  }
+  if (m.amount == null) {
+    return <span className="bo-mg bo-mg-todo" title="Saisis le prix d'achat réel pour voir la marge. Tant qu'il manque, la vente n'est pas comptée dans les statistiques.">à saisir</span>;
   }
   const tone = m.pct == null ? '' : m.pct < 15 ? 'bo-mg-bad' : m.pct < 20 ? 'bo-mg-warn' : 'bo-mg-ok';
-  const why = [
-    m.estimated ? 'estimée avec le prix fournisseur actuel (prix d’achat non enregistré au moment de la vente)' : 'calculée avec le prix d’achat enregistré à la vente',
-    m.partial ? 'un article sans prix d’achat n’est pas compté' : null,
-  ].filter(Boolean).join(' · ');
   return (
-    <span className={`bo-mg ${tone}`} title={why}>
-      <b>{m.estimated ? '≈ ' : ''}{eur0(m.amount)}</b>
+    <span className={`bo-mg ${tone}`} title="Prix de vente − prix d'achat réel saisi">
+      <b>{eur0(m.amount)}</b>
       {m.pct != null && <small>{`${m.pct.toLocaleString('fr-FR')} %`}</small>}
     </span>
+  );
+}
+
+function PurchaseCell({ order, onSaved }: { order: Order; onSaved: () => void }) {
+  const items = order.items || [];
+  if (!order.margin || order.margin.status === 'unavailable' || items.length === 0) return <span className="bo-mg bo-mg-none">—</span>;
+  if (items.length === 1) {
+    const it = items[0];
+    return (
+      <PurchasePriceInput
+        compact
+        orderId={order.id}
+        itemId={it.id}
+        value={it.real_cost ?? null}
+        indicative={it.indicative_cost ?? null}
+        onSaved={onSaved}
+      />
+    );
+  }
+  const done = items.filter((i) => i.real_cost != null).length;
+  return (
+    <a href={`/admin/orders/${order.id}#prix-achat`} onClick={(e) => e.stopPropagation()} className={`bo-pp-multi ${done < items.length ? 'todo' : ''}`}>
+      {done}/{items.length} saisis
+    </a>
   );
 }
 
@@ -94,6 +122,8 @@ export default function AdminOrdersPage() {
   const [view, setView] = useState<'list' | 'kanban'>('list');
   const [deliveryFilter, setDeliveryFilter] = useState<'all' | 'home' | 'pickup'>('all');
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [canSeeMoney, setCanSeeMoney] = useState(false);
+  const [ppReady, setPpReady] = useState<boolean | null>(null);
   const [search, setSearch] = useState('');
   const [pendingPaid, setPendingPaid] = useState(0);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -109,8 +139,22 @@ export default function AdminOrdersPage() {
     const res = await fetch(`/api/admin/orders?${params}`);
     const data = await res.json();
     setOrders(data.orders || []);
+    setCanSeeMoney(Boolean(data.canSeeMoney));
+    setPpReady(data.purchasePriceReady ?? null);
     if (data.counts) setCounts(data.counts);
     setLoading(false);
+  };
+
+  // Après une saisie de prix d'achat : on relit la liste sans l'écran de chargement.
+  const refreshQuiet = async () => {
+    const params = new URLSearchParams();
+    const tab = STATUS_TABS.find((t) => t.key === statusFilter);
+    params.set('status', view === 'kanban' ? 'active' : tab ? tab.status : statusFilter);
+    if (view !== 'kanban' && tab?.delivery) params.set('delivery', tab.delivery);
+    const res = await fetch(`/api/admin/orders?${params}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    setOrders(data.orders || []);
   };
 
   const fetchPendingPaid = async () => {
@@ -369,7 +413,10 @@ export default function AdminOrdersPage() {
             <thead>
               <tr>
                 <th>N°</th><th>Client</th><th>Téléphone</th><th className="bo-hide-m">Livraison</th>
-                <th className="r">Montant</th><th className="r">Marge</th><th>Étape</th>
+                <th className="r">Montant</th>
+                {canSeeMoney && <th className="r" title="Ce que tu as vraiment payé l'appareil remis au client">Prix d&apos;achat</th>}
+                {canSeeMoney && <th className="r">Marge</th>}
+                <th>Étape</th>
               </tr>
             </thead>
             <tbody>
@@ -400,16 +447,21 @@ export default function AdminOrdersPage() {
                       {isPickup ? (<><Store className="w-3.5 h-3.5" aria-hidden /> Retrait boutique</>) : (<><Truck className="w-3.5 h-3.5" aria-hidden /> {shippingLabel(order.shipping_method)}</>)}
                     </td>
                     <td className="r bo-o-amt">{parseFloat(order.total_amount).toFixed(2).replace('.', ',')} €</td>
-                    <td className="r bo-o-mg"><MarginCell m={order.margin} /></td>
+                    {canSeeMoney && <td className="r bo-o-pp"><PurchaseCell order={order} onSaved={refreshQuiet} /></td>}
+                    {canSeeMoney && <td className="r bo-o-mg"><MarginCell m={order.margin} /></td>}
                     <td className="bo-o-st"><StatusBadge status={order.status} label={pickupAwareLabel(order.status, isPickup)} /></td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          <p className="bo-o-note">
-            Marge = prix de vente − prix d’achat. « ≈ » : prix d’achat pas enregistré au moment de la vente, estimé avec le prix fournisseur actuel.
-          </p>
+          {canSeeMoney && (
+            <p className="bo-o-note">
+              {ppReady === false
+                ? 'La saisie du prix d’achat arrive dans quelques minutes (mise à jour de la base en cours).'
+                : 'Marge = prix de vente − prix d’achat réel. Saisis le prix d’achat avant le retrait ou l’expédition ; tant qu’il manque, la vente n’est pas comptée dans les marges. « ≈ » dans le champ = prix fournisseur actuel, pour t’aider.'}
+            </p>
+          )}
         </div>
       )}
 
@@ -465,6 +517,11 @@ export default function AdminOrdersPage() {
         .tab:hover .tab-count { background: #e2e8f0; }
         .tab.active .tab-count { background: rgba(255,255,255,0.2); color: #fff; }
         .tab.hot:not(.active) .tab-count { background: #2563EB; color: #fff; }
+
+        :global(.bo-mg-todo) { color: #b45309; font-weight: 600; font-size: 0.8rem; background: #fffbeb; border: 1px dashed #f59e0b; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+        :global(.bo-pp-multi) { font-size: 0.8rem; font-weight: 600; color: #15803d; text-decoration: none; white-space: nowrap; }
+        :global(.bo-pp-multi.todo) { color: #b45309; }
+        :global(.bo-o-pp) { white-space: nowrap; }
 
         /* Lignes de commande */
         .order-row {

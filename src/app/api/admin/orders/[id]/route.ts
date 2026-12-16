@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { requireAdmin } from '@/lib/auth';
+import { getAdminAccess, requireAdmin } from '@/lib/auth';
+import { can } from '@/lib/admin/permissions';
+import { loadRealCosts, realOrderMargin } from '@/lib/admin/purchasePrice';
 import { buildOrderNumberMap } from '@/lib/orderNumber';
 import { boxtalAuthCheck } from '@/lib/boxtal';
 import { stripPickupCodeSecrets } from '@/lib/pickupCode';
 import { sendOrderStatusUpdateEmail } from '@/lib/email';
-import { loadSupplierCostIndex, orderMargin } from '@/lib/admin/orderMargin';
+import { loadSupplierCostIndex } from '@/lib/admin/orderMargin';
 import { orderCustomerEmail, orderCustomerName } from '@/lib/orderCustomer';
 import { isPendingBoxtalRef } from '@/lib/boxtal';
 import { syncOrderTracking } from '@/lib/trackingSync';
@@ -88,16 +90,35 @@ export async function GET(
       pickup_code_verified_by_name: pickupCodeVerifiedByName,
     };
 
-    // Marge de la commande (lecture seule, voir lib/admin/orderMargin).
-    const supplierIndex = await loadSupplierCostIndex(supabase, (items || []).map((it: any) => it.product?.model_k));
-    const margin = orderMargin((items || []).map((it: any) => ({
-      quantity: it.quantity ?? 1,
-      price: Number(it.price_at_purchase) || 0,
-      costAtPurchase: it.cost_at_purchase == null ? null : Number(it.cost_at_purchase),
-      keys: it.product ? { brand_k: it.product.brand_k ?? null, model_k: it.product.model_k ?? null, storage_k: it.product.storage_k ?? null, grade_k: it.product.grade_k ?? null, color_k: it.product.color_k ?? null } : null,
-    })), supplierIndex.lookup, Number(order.discount_amount) || 0);
+    // Marge = prix de vente − prix d'achat RÉEL saisi (lib/admin/purchasePrice).
+    // Prix d'achat, coûts et marge : seulement pour l'accès « Ventes, marges et prix d'achat ».
+    const access = await getAdminAccess(profile);
+    const showMoney = can(access, 'finances');
+    let margin = null;
+    let purchasePriceReady: boolean | null = null;
+    let outItems: any[] = items || [];
+    if (showMoney) {
+      const supplierIndex = await loadSupplierCostIndex(supabase, (items || []).map((it: any) => it.product?.model_k));
+      const real = await loadRealCosts(supabase, [id]);
+      purchasePriceReady = real.available;
+      outItems = (items || []).map((it: any) => ({
+        ...it,
+        real_cost: real.byItem.get(it.id) ?? null,
+        real_cost_set_at: real.setAtByItem.get(it.id) ?? null,
+        indicative_cost: supplierIndex.lookup(it.product ? { brand_k: it.product.brand_k ?? null, model_k: it.product.model_k ?? null, storage_k: it.product.storage_k ?? null, grade_k: it.product.grade_k ?? null, color_k: it.product.color_k ?? null } : null),
+      }));
+      margin = realOrderMargin(outItems.map((it: any) => ({
+        quantity: it.quantity ?? 1,
+        price: Number(it.price_at_purchase) || 0,
+        realCost: it.real_cost,
+        indicativeCost: it.indicative_cost,
+      })), Number(order.discount_amount) || 0, real.available);
+    } else {
+      // Jamais de coût d'achat pour un employé sans cet accès.
+      outItems = (items || []).map(({ cost_at_purchase: _c, purchase_price_real: _p, purchase_price_set_by: _b, purchase_price_set_at: _a, ...rest }: any) => rest);
+    }
 
-    return NextResponse.json({ order: numberedOrder, items, boxtalConfigured, boxtalError, margin });
+    return NextResponse.json({ order: numberedOrder, items: outItems, boxtalConfigured, boxtalError, margin, canSeeMoney: showMoney, purchasePriceReady });
   } catch (err) {
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
@@ -115,6 +136,22 @@ export async function PUT(
 
     const body = await request.json();
     const updateData: Record<string, any> = {};
+
+    // Vendeur au comptoir (accès « Vérifier un retrait » sans « Commandes ») :
+    // il peut seulement marquer « retirée » une commande en retrait boutique
+    // dont le code a été vérifié (garde-fou juste en dessous).
+    const access = await getAdminAccess(profile);
+    if (!can(access, 'orders')) {
+      const keys = Object.keys(body || {});
+      if (body?.status !== 'delivered' || keys.some((k) => k !== 'status')) {
+        return NextResponse.json({ error: "Tu n'as pas accès à cette action." }, { status: 403 });
+      }
+      const { data: cur } = await createAdminClient()
+        .from('orders').select('delivery_method').eq('id', id).single();
+      if (cur?.delivery_method !== 'pickup') {
+        return NextResponse.json({ error: "Tu n'as pas accès à cette action." }, { status: 403 });
+      }
+    }
 
     // Garde-fous serveur (avant : contournables via le menu « Changer le statut ») :
     //  - « Prête / Expédiée » doit passer par /ship (IMEI + photos, et surtout

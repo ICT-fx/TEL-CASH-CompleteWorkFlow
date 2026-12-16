@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { allowed, homeFor, sanitizePermissions } from '@/lib/admin/permissions';
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -53,12 +54,31 @@ export async function middleware(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    if (!profile || profile.role !== 'admin') {
+    const role = profile?.role;
+    if (role !== 'admin' && role !== 'staff') {
       // Not admin → redirect to home (pages) or return 403 (API)
       if (isAdminApi) {
         return NextResponse.json({ error: 'Accès interdit' }, { status: 403 });
       }
       return NextResponse.redirect(new URL('/', request.url));
+    }
+
+    // Employé : seulement les rubriques cochées par Édouard (lib/admin/permissions).
+    if (role === 'staff') {
+      const { data: accessRow } = await supabase
+        .from('staff_access')
+        .select('permissions')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      const access = { isOwner: false, permissions: sanitizePermissions(accessRow?.permissions) };
+      if (!allowed(access, request.nextUrl.pathname, request.method)) {
+        if (isAdminApi) {
+          return NextResponse.json({ error: "Tu n'as pas accès à cette rubrique. Demande à un administrateur." }, { status: 403 });
+        }
+        const home = homeFor(access);
+        const target = home && home !== request.nextUrl.pathname ? home : '/';
+        return NextResponse.redirect(new URL(target, request.url));
+      }
     }
   }
 

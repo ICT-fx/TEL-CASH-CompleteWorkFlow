@@ -53,7 +53,7 @@ export function Header() {
 
   return (
     <>
-      {profile?.role === 'admin' && (
+      {(profile?.role === 'admin' || profile?.role === 'staff') && (
         <div className="bg-slate-900 text-slate-200 text-sm py-2 px-4 flex justify-between items-center relative z-[60]">
           <div className="flex items-center gap-2 font-medium">
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
@@ -205,7 +205,7 @@ export function Header() {
                     {link.name}
                   </Link>
                 ))}
-                {profile?.role === 'admin' && (
+                {(profile?.role === 'admin' || profile?.role === 'staff') && (
                   <Link href="/admin" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium text-foreground hover:text-primary transition-colors border-b border-border pb-4">
                     ⚙️ Admin
                   </Link>

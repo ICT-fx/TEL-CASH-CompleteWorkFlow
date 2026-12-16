@@ -1372,6 +1372,10 @@ a.admin-ui-card:hover,
 .bo-od-margin { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 0.5px dashed #e2e8f0; font: 400 13px Inter, sans-serif; color: #5B6478; }
 .bo-od-margin em { font-style: normal; font-size: 11.5px; background: #F1F3F7; border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
 .bo-od-margin b { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Prix d'achat réel à saisir (fiche commande) */
+.bo-pp-nudge { display: flex; flex-direction: column; gap: 3px; margin: 0 0 16px; padding: 13px 16px; border-radius: 12px; border: 1px dashed #F59E0B; background: #FFFBEB; color: #92400E; text-decoration: none; font: 400 13.5px/1.45 Inter, sans-serif; }
+.bo-pp-nudge b { font-weight: 700; color: #78350F; }
+.bo-pp-nudge:hover { background: #FEF3C7; }
 .bo-od-margin b.ok { color: #067647; } .bo-od-margin b.warn { color: #B54708; } .bo-od-margin b.bad { color: #C2263D; } .bo-od-margin b.none { color: #98A2B3; font-weight: 500; }
 
 /* En-tête avec outils, segment de période, bouton (Ventes, Trafic) */
