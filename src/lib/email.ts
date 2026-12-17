@@ -327,7 +327,9 @@ function renderLines(lines: OrderEmailLine[]): string {
 }
 
 // Email « Confirmation de commande » envoyé au CLIENT à la réception du paiement.
-// La facture PDF est, elle, générée et envoyée par Stripe (invoice_creation).
+// La facture est générée par Stripe (invoice_creation), mais son envoi par Stripe
+// dépend d'une option du Dashboard (« E-mails clients ») : on n'en dépend plus,
+// le webhook récupère le lien de la facture et le passe ici (invoiceUrl / invoicePdf).
 export async function sendOrderConfirmationEmail(opts: {
   to: string;
   customerName?: string | null;
@@ -335,9 +337,25 @@ export async function sendOrderConfirmationEmail(opts: {
   lines: OrderEmailLine[];
   total: number;
   deliveryMethod?: string | null; // 'pickup' → pas de délai transporteur, info retrait
+  invoiceUrl?: string | null;     // page facture Stripe (ou reçu en repli)
+  invoicePdf?: string | null;     // lien direct PDF de la facture
+  isReceipt?: boolean;            // true = pas de facture rattachée, lien = reçu
 }): Promise<EmailResult> {
   const name = (opts.customerName || '').trim();
   const subject = `Commande ${opts.orderNumber} confirmée ✦ TEL & CASH`;
+  const doc = opts.isReceipt ? 'reçu de paiement' : 'facture';
+  const invoiceLine = opts.invoiceUrl
+    ? `Votre <strong>${doc}</strong> est disponible ci-dessous.`
+    : `Votre <strong>facture</strong> vous sera transmise par email très prochainement.`;
+  const invoiceCta = opts.invoiceUrl
+    ? `
+      <div style="text-align:center;margin:22px 0 6px">
+        <a href="${opts.invoiceUrl}" style="display:inline-block;background:#2F6BFF;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px">🧾 Voir / télécharger ma ${doc}</a>
+      </div>${opts.invoicePdf && !opts.isReceipt && opts.invoicePdf !== opts.invoiceUrl
+        ? `
+      <p style="text-align:center;margin:8px 0 0;font-size:13px"><a href="${opts.invoicePdf}" style="color:#2F6BFF">Télécharger directement le PDF</a></p>`
+        : ''}`
+    : '';
   const deliveryLine = opts.deliveryMethod === 'pickup'
     ? `Votre commande sera à retirer <strong>gratuitement en boutique</strong> (${PICKUP_STORE_NAME}, ${PICKUP_STORE_ADDRESS_LINE1}, ${PICKUP_STORE_ADDRESS_LINE2} — ${PICKUP_STORE_HOURS}) sous 24 à 48h. Vous recevrez un email dès qu'elle est prête — munissez-vous d'une pièce d'identité.`
     : `Nous préparons votre colis, vous recevrez le numéro de suivi Chronopost dès l'expédition.`;
@@ -350,7 +368,7 @@ export async function sendOrderConfirmationEmail(opts: {
       <h1 style="font-size:20px;margin:0 0 8px">Merci${name ? `, ${name}` : ''} — votre commande est confirmée ✅</h1>
       <p style="color:#5A6172;font-size:14px;line-height:1.6">
         Nous avons bien reçu votre paiement pour la commande <strong>${opts.orderNumber}</strong>.
-        Votre <strong>facture</strong> vous parvient dans un email séparé. ${deliveryLine}
+        ${invoiceLine} ${deliveryLine}
       </p>
       <div style="background:#F7F9FF;border:1px solid #E7EAF1;border-radius:12px;padding:16px;margin:18px 0">
         <table style="width:100%;border-collapse:collapse">${renderLines(opts.lines)}
@@ -360,7 +378,7 @@ export async function sendOrderConfirmationEmail(opts: {
             <td style="font-size:15px;font-weight:800;text-align:right">${eur(opts.total)}</td>
           </tr>
         </table>
-      </div>
+      </div>${invoiceCta}
       <p style="color:#9AA3B2;font-size:12px;line-height:1.6;margin-top:22px">
         Une question ? Répondez à cet email ou écrivez-nous à infos@telandcash.fr — garantie 24 mois incluse.
       </p>
