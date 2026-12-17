@@ -7,10 +7,37 @@ import { toFluxitronOrder } from '@/app/api/v1/_lib/mappers';
 import { sendOrderConfirmationEmail, sendNewOrderMerchantEmail } from '@/lib/email';
 import { generatePickupCode } from '@/lib/pickupCode';
 import { orderCustomerEmail, orderCustomerName } from '@/lib/orderCustomer';
+import { getOrderInvoiceLinksSafe, type OrderInvoiceLinks } from '@/lib/invoice';
 import Stripe from 'stripe';
 
 // Disable body parsing — Stripe needs raw body
 export const runtime = 'nodejs';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Liens de facture de la session. Avec invoice_creation, Stripe crée la facture
+// à la fin du paiement : elle peut ne pas être encore rattachée à la session à
+// la seconde où arrive l'event → quelques essais courts avant de se rabattre
+// sur le reçu de paiement. Ne lève jamais.
+// ─────────────────────────────────────────────────────────────────────────────
+async function fetchInvoiceLinks(
+  session: Stripe.Checkout.Session,
+  order: { stripe_payment_intent?: string | null } | null
+): Promise<OrderInvoiceLinks | null> {
+  const ref = {
+    stripe_session_id: session.id,
+    stripe_payment_intent:
+      order?.stripe_payment_intent ||
+      (typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id) ||
+      null,
+  };
+  let links: OrderInvoiceLinks | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    links = await getOrderInvoiceLinksSafe(ref);
+    if (links?.invoiceUrl || links?.invoicePdf) return links;
+    if (attempt < 2) await new Promise((r) => setTimeout(r, 1500));
+  }
+  return links;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper: handle a successful payment for a checkout session
@@ -177,7 +204,17 @@ async function handleSuccessfulPayment(
     const customerEmail = orderCustomerEmail(fullOrder) || (session.customer_details?.email ?? null);
     const customerName = orderCustomerName(fullOrder) ?? session.customer_details?.name ?? null;
 
-    // 1. Confirmation client (la facture PDF est envoyée séparément par Stripe).
+    // 1. Confirmation client AVEC le lien de la facture. Stripe ne l'envoie pas
+    // forcément lui-même (dépend d'une option du Dashboard) : clients sans facture.
+    const invoice = await fetchInvoiceLinks(session, fullOrder);
+    const invoiceUrl = invoice?.invoiceUrl || invoice?.invoicePdf || invoice?.receiptUrl || null;
+    const isReceipt = Boolean(invoiceUrl) && !invoice?.invoiceUrl && !invoice?.invoicePdf;
+    if (!invoiceUrl) console.warn(`Aucun lien facture/reçu Stripe pour la commande ${orderId}`);
+    if (invoiceUrl && !fullOrder?.stripe_receipt_url) {
+      // Retrouvable ensuite dans « Mon compte → Mes commandes ».
+      await supabase.from('orders').update({ stripe_receipt_url: invoiceUrl }).eq('id', orderId);
+    }
+
     if (customerEmail) {
       const r = await sendOrderConfirmationEmail({
         to: customerEmail,
@@ -186,6 +223,9 @@ async function handleSuccessfulPayment(
         lines,
         total,
         deliveryMethod: fullOrder?.delivery_method ?? null,
+        invoiceUrl,
+        invoicePdf: invoice?.invoicePdf ?? null,
+        isReceipt,
       });
       if (!r.sent) console.warn(`Email confirmation client non envoyé: ${r.reason}`);
     }
