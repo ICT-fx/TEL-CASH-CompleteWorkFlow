@@ -246,3 +246,7 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 ## Run 2026-12-16 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : seul changement sur main depuis le 15/12 = journal SEO (PR #58) ; aucun changement de code depuis le 08/12 ; aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin. PR #52 (montée Next.js) toujours ouverte, hors périmètre SEO, non touchée.
 - En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
+
+## Run 2026-12-17 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable : changement de code sur main depuis le 16/12 = commit d692bfc (back-office : prix d'achat réel, comptes employés « staff », middleware admin) — zone admin interdite, aucun impact SEO (/admin reste en Disallow dans robots.ts, aucune page publique modifiée hors bandeau admin du Header). Aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin ; `tsc --noEmit` OK.
+- En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
