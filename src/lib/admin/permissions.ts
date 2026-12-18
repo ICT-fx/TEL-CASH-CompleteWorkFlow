@@ -18,7 +18,7 @@ export const PERMISSIONS = [
   { key: 'catalogue', label: 'Produits', help: 'Ajouter, modifier ou masquer des produits, photos, santé du flux.' },
   { key: 'prices', label: 'Prix et règles de marge', help: 'Changer les prix de vente et les règles de marge du catalogue.' },
   { key: 'clients', label: 'Clients', help: 'Fiches clients, notes, liste noire et litiges.' },
-  { key: 'returns', label: 'Retours et SAV', help: 'Demandes de retour et de réparation.' },
+  { key: 'returns', label: 'Retours, SAV et messages', help: 'Demandes de retour et de réparation, messages envoyés depuis la page Contact.' },
   { key: 'stats', label: 'Trafic', help: 'Visites du site et parcours d’achat.' },
 ] as const;
 
@@ -63,6 +63,7 @@ const RULES: Rule[] = [
   { test: starts('/admin/blocklist'), need: { anyOf: ['clients'] } },
   { test: starts('/admin/disputes'), need: { anyOf: ['clients'] } },
   { test: starts('/admin/returns'), need: { anyOf: ['returns'] } },
+  { test: starts('/admin/messages'), need: { anyOf: ['returns'] } },
   { test: (p) => p === '/admin', need: { anyOf: ['dashboard'] } },
 
   // ── API ──
@@ -92,6 +93,7 @@ const RULES: Rule[] = [
   { test: starts('/api/admin/blocklist'), need: { anyOf: ['clients'] } },
   { test: starts('/api/admin/disputes'), need: { anyOf: ['clients'] } },
   { test: starts('/api/admin/returns'), need: { anyOf: ['returns'] } },
+  { test: starts('/api/admin/messages'), need: { anyOf: ['returns'] } },
 ];
 
 /** Ce qu'il faut pour ouvrir ce chemin. Tout chemin inconnu est réservé aux administrateurs. */

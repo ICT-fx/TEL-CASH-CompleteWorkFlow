@@ -31,6 +31,17 @@ export function merchantEmail(): string {
   return 'infos@telandcash.fr';
 }
 
+// Copie de contrôle des e-mails adressés à la boutique (messages du site,
+// nouvelles commandes, demandes SAV). EMAIL_COPY_TO = une ou plusieurs
+// adresses séparées par des virgules (ex. la boîte de l'agence). Vide = rien.
+export function merchantCopyAddresses(): string[] {
+  const main = merchantEmail().toLowerCase();
+  return env('EMAIL_COPY_TO')
+    .split(',')
+    .map((a) => a.trim())
+    .filter((a) => a.includes('@') && a.toLowerCase() !== main);
+}
+
 export interface EmailResult {
   sent: boolean;
   reason?: string;
@@ -61,7 +72,11 @@ function fromAddress(): string {
 // Envoi via le SMTP de la boîte pro du domaine (OVH, IONOS, Gandi…).
 // Transport retenu dès que SMTP_HOST est défini. Port 465 = SSL implicite,
 // 587 = STARTTLS. nodemailer est importé dynamiquement (serveur uniquement).
-async function sendViaSmtp(to: string, subject: string, html: string): Promise<EmailResult> {
+// Options d'envoi : « Répondre » qui va directement au client (replyTo) et
+// copie cachée de contrôle (bcc, voir EMAIL_COPY_TO).
+interface SendOpts { replyTo?: string; bcc?: string[] }
+
+async function sendViaSmtp(to: string, subject: string, html: string, opts: SendOpts = {}): Promise<EmailResult> {
   const host = env('SMTP_HOST');
   const port = parseInt(env('SMTP_PORT') || '465', 10);
   const user = env('SMTP_USER');
@@ -74,7 +89,11 @@ async function sendViaSmtp(to: string, subject: string, html: string): Promise<E
       secure: port === 465,
       auth: user ? { user, pass } : undefined,
     });
-    await transporter.sendMail({ from: fromAddress(), to, subject, html });
+    await transporter.sendMail({
+      from: fromAddress(), to, subject, html,
+      ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
+      ...(opts.bcc && opts.bcc.length ? { bcc: opts.bcc } : {}),
+    });
     return { sent: true };
   } catch (e: any) {
     return { sent: false, reason: e?.message || 'erreur SMTP' };
@@ -82,12 +101,16 @@ async function sendViaSmtp(to: string, subject: string, html: string): Promise<E
 }
 
 // Envoi via l'API HTTP Resend (fallback si aucun SMTP configuré).
-async function sendViaResend(to: string, subject: string, html: string): Promise<EmailResult> {
+async function sendViaResend(to: string, subject: string, html: string, opts: SendOpts = {}): Promise<EmailResult> {
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: fromAddress(), to, subject, html }),
+      body: JSON.stringify({
+        from: fromAddress(), to, subject, html,
+        ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
+        ...(opts.bcc && opts.bcc.length ? { bcc: opts.bcc } : {}),
+      }),
     });
     if (!res.ok) {
       const t = await res.text().catch(() => '');
@@ -109,10 +132,10 @@ function invoiceBlock(invoiceUrl?: string | null): string {
 }
 
 // Dispatcher : SMTP en priorité (boîte pro du domaine), sinon Resend.
-async function sendEmail(to: string, subject: string, html: string): Promise<EmailResult> {
+async function sendEmail(to: string, subject: string, html: string, opts: SendOpts = {}): Promise<EmailResult> {
   if (!to) return { sent: false, reason: 'destinataire manquant' };
-  if (env('SMTP_HOST')) return sendViaSmtp(to, subject, html);
-  if (env('RESEND_API_KEY')) return sendViaResend(to, subject, html);
+  if (env('SMTP_HOST')) return sendViaSmtp(to, subject, html, opts);
+  if (env('RESEND_API_KEY')) return sendViaResend(to, subject, html, opts);
   return { sent: false, reason: 'aucun fournisseur email configuré (SMTP_HOST ou RESEND_API_KEY)' };
 }
 
@@ -446,7 +469,42 @@ export async function sendNewOrderMerchantEmail(opts: {
       }
     </div>
   </div>`;
-  return sendEmail(to, subject, html);
+  return sendEmail(to, subject, html, {
+    replyTo: opts.customerEmail || undefined,
+    bcc: merchantCopyAddresses(),
+  });
+}
+
+// Alerte BOUTIQUE : un client vient de faire une demande de retour / SAV
+// depuis son compte. Avant, la demande n'apparaissait que dans le back-office.
+export async function sendReturnRequestMerchantEmail(opts: {
+  rmaNumber: string;
+  returnId: string;
+  orderNumber?: string | null;
+  customerEmail?: string | null;
+  reason: string;
+  description?: string | null;
+}): Promise<EmailResult> {
+  const appUrl = (env('NEXT_PUBLIC_APP_URL') || '').replace(/\/$/, '');
+  const link = appUrl ? `${appUrl}/admin/returns/${opts.returnId}` : '';
+  const subject = `🔧 Demande SAV ${opts.rmaNumber}${opts.orderNumber ? ` — commande ${opts.orderNumber}` : ''}`;
+  const desc = opts.description ? escapeHtml(opts.description).replace(/\n/g, '<br>') : '';
+  const html = `
+  <div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#0B1437">
+    <div style="border:1px solid #E7EAF1;border-radius:14px;padding:24px">
+      <h1 style="font-size:18px;margin:0 0 6px">🔧 Nouvelle demande de retour / SAV</h1>
+      <p style="color:#5A6172;font-size:14px;margin:0 0 12px"><strong>${escapeHtml(opts.rmaNumber)}</strong>${
+        opts.orderNumber ? ` · commande ${escapeHtml(opts.orderNumber)}` : ''
+      }${opts.customerEmail ? ` · ${escapeHtml(opts.customerEmail)}` : ''}</p>
+      <p style="margin:0 0 6px;font-size:14px"><b>Motif :</b> ${escapeHtml(opts.reason)}</p>
+      ${desc ? `<div style="margin-top:10px;padding:14px;background:#F6F2E9;border-radius:8px;font-size:15px;line-height:1.5">${desc}</div>` : ''}
+      ${link ? `<a href="${link}" style="display:inline-block;margin-top:16px;background:#2F6BFF;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 20px;border-radius:10px">Ouvrir la demande</a>` : ''}
+    </div>
+  </div>`;
+  return sendEmail(merchantEmail(), subject, html, {
+    replyTo: opts.customerEmail || undefined,
+    bcc: merchantCopyAddresses(),
+  });
 }
 
 // Email « Panier abandonné » envoyé au CLIENT ~24 h après un checkout non
@@ -680,5 +738,5 @@ export async function sendContactMessageEmail(opts: {
       <div style="margin-top:14px;padding:14px;background:#F6F2E9;border-radius:8px;font-size:15px;line-height:1.5">${message}</div>
       <p style="margin-top:16px;font-size:12px;color:#5A6172">Pour répondre, écrivez à l'adresse ci-dessus.</p>
     </div>`;
-  return sendEmail(merchantEmail(), subject, html);
+  return sendEmail(merchantEmail(), subject, html, { replyTo: opts.email, bcc: merchantCopyAddresses() });
 }

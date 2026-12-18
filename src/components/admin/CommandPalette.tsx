@@ -22,6 +22,7 @@ const PAGES: Hit[] = [
   { type: 'page', title: 'Ajouter un produit', sub: 'Catalogue', href: '/admin/products/new' },
   { type: 'page', title: 'Clients', sub: 'Fiches clients', href: '/admin/clients' },
   { type: 'page', title: 'Retours et SAV', sub: 'Demandes de retour', href: '/admin/returns' },
+  { type: 'page', title: 'Messages clients', sub: 'Messages envoyés depuis la page Contact', href: '/admin/messages' },
   { type: 'page', title: 'Activité', sub: 'Qui est sur le site en ce moment, colis en route', href: '/admin/activite' },
   { type: 'page', title: 'Trafic', sub: 'Visiteurs, sources, pages', href: '/admin/stats' },
   { type: 'page', title: 'Ventes et marge', sub: 'CA net, marge par modèle, export comptable', href: '/admin/ventes' },
