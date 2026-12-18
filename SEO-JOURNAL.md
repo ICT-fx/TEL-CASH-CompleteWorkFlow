@@ -250,3 +250,7 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 ## Run 2026-12-17 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : changement de code sur main depuis le 16/12 = commit d692bfc (back-office : prix d'achat réel, comptes employés « staff », middleware admin) — zone admin interdite, aucun impact SEO (/admin reste en Disallow dans robots.ts, aucune page publique modifiée hors bandeau admin du Header). Aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin ; `tsc --noEmit` OK.
 - En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
+
+## Run 2026-12-18 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable : changements de code sur main depuis le 17/12 = factures (webhook Stripe, src/lib/email.ts, nouvelle route /api/cron/send-missing-invoices) — zone paiements interdite, aucun impact SEO (/api reste en Disallow dans robots.ts, aucune page publique modifiée). Aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin. PR #52 (montée Next.js) toujours ouverte, hors périmètre SEO, non touchée.
+- En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
