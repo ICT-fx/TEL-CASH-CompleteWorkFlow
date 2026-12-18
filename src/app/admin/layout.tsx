@@ -79,7 +79,14 @@ const navGroups: { title: string; items: NavItem[] }[] = [
           { href: '/admin/disputes', label: 'Litiges' },
         ],
       },
-      { href: '/admin/returns', label: 'Retours et SAV', icon: RotateCcw, badgeKey: 'pending_returns', match: ['/admin/returns'] },
+      {
+        href: '/admin/returns', label: 'Retours et SAV', icon: RotateCcw, badgeKey: 'pending_returns',
+        match: ['/admin/returns', '/admin/messages'],
+        tabs: [
+          { href: '/admin/returns', label: 'Retours et SAV' },
+          { href: '/admin/messages', label: 'Messages clients' },
+        ],
+      },
     ],
   },
   {
@@ -132,6 +139,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [authorized, setAuthorized] = useState(false);
   const [access, setAccess] = useState<Access | null>(null);
   const palette = useCommandPalette();
+  // pending_returns = demandes SAV à traiter + messages /contact non traités.
   const [counts, setCounts] = useState<{ pending_orders: number; pending_returns: number }>({
     pending_orders: 0,
     pending_returns: 0,
@@ -164,7 +172,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         const res = await fetch('/api/admin/notifications');
         if (!res.ok) return;
         const data = await res.json();
-        if (!cancelled) setCounts({ pending_orders: data.pending_orders || 0, pending_returns: data.pending_returns || 0 });
+        if (!cancelled) setCounts({ pending_orders: data.pending_orders || 0, pending_returns: (data.pending_returns || 0) + (data.new_messages || 0) });
       } catch {}
     };
     fetchCounts();

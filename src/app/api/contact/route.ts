@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { sendContactMessageEmail } from '@/lib/email';
+import { createAdminClient } from '@/lib/supabase-admin';
 
 export const runtime = 'nodejs';
 
@@ -37,9 +38,34 @@ export async function POST(req: Request) {
   if (!name || !EMAIL_RE.test(email) || message.length < 5) {
     return NextResponse.json({ ok: false, error: 'Merci de remplir nom, email valide et message.' }, { status: 400 });
   }
+  // 1) Copie en base (boîte « Messages clients » du back-office). Si la table
+  //    n'existe pas encore (migration 045 non appliquée), on continue.
+  const db = createAdminClient();
+  let savedId: string | null = null;
+  try {
+    const { data, error } = await db
+      .from('contact_messages')
+      .insert({ name, email, order_ref: orderRef || null, message })
+      .select('id')
+      .single();
+    if (error) console.error('[contact] copie en base impossible :', error.message);
+    else savedId = data?.id ?? null;
+  } catch (e) {
+    console.error('[contact] copie en base en erreur :', e);
+  }
+
+  // 2) E-mail à la boutique (« Répondre » va directement au client).
   const res = await sendContactMessageEmail({ name, email, orderRef, message });
+  if (savedId) {
+    await db
+      .from('contact_messages')
+      .update({ email_sent: res.sent, email_error: res.sent ? null : (res.reason || 'inconnu').slice(0, 500) })
+      .eq('id', savedId);
+  }
   if (!res.sent) {
     console.error('[contact] envoi impossible :', res.reason);
+    // Le message est quand même gardé dans le back-office : pas perdu.
+    if (savedId) return NextResponse.json({ ok: true });
     return NextResponse.json(
       { ok: false, error: "L'envoi a échoué. Appelez-nous ou écrivez à infos@telandcash.fr." },
       { status: 502 },

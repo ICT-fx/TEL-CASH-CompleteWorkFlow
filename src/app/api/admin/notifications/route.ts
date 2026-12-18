@@ -19,8 +19,15 @@ export async function GET() {
       .in('status', ['requested', 'received', 'inspecting']),
   ]);
 
+  // Messages /contact pas encore traités (table absente avant migration 045 → 0).
+  const { count: newMessages, error: msgErr } = await supabase
+    .from('contact_messages')
+    .select('id', { count: 'exact', head: true })
+    .is('handled_at', null);
+
   return NextResponse.json({
     pending_orders: pendingOrders || 0,
     pending_returns: pendingReturns || 0,
+    new_messages: msgErr ? 0 : newMessages || 0,
   });
 }

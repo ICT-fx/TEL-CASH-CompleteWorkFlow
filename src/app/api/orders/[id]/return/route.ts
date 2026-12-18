@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { requireAuth } from '@/lib/auth';
+import { sendReturnRequestMerchantEmail } from '@/lib/email';
 
 // POST /api/orders/[id]/return — client creates a return request
 //
@@ -36,7 +37,7 @@ export async function POST(
     // Verify order ownership + status.
     const { data: order, error: orderErr } = await supabase
       .from('orders')
-      .select('id, user_id, status, created_at, updated_at, total_amount')
+      .select('id, user_id, status, created_at, updated_at, total_amount, order_number')
       .eq('id', orderId)
       .eq('user_id', user!.id)
       .single();
@@ -100,6 +101,26 @@ export async function POST(
 
     if (insertErr || !returnReq) {
       return NextResponse.json({ error: insertErr?.message || 'Erreur création retour' }, { status: 500 });
+    }
+
+    // Alerte e-mail à la boutique (et copie de contrôle) : une demande SAV ne
+    // doit jamais rester invisible. Un échec d'envoi ne bloque pas le client.
+    const REASON_FR: Record<string, string> = {
+      retractation: 'Rétractation', defective: 'Défectueux', not_as_described: 'Non conforme',
+      wrong_item: 'Mauvais article', other: 'Autre',
+    };
+    try {
+      const r = await sendReturnRequestMerchantEmail({
+        rmaNumber,
+        returnId: returnReq.id,
+        orderNumber: (order as any).order_number ?? null,
+        customerEmail: user!.email ?? null,
+        reason: REASON_FR[reason] || reason,
+        description: description || null,
+      });
+      if (!r.sent) console.error('[return] alerte boutique non envoyée :', r.reason);
+    } catch (e) {
+      console.error('[return] alerte boutique en erreur :', e);
     }
 
     return NextResponse.json({ return_request: returnReq });
