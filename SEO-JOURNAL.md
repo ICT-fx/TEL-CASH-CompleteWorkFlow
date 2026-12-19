@@ -254,3 +254,7 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 ## Run 2026-12-18 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : changements de code sur main depuis le 17/12 = factures (webhook Stripe, src/lib/email.ts, nouvelle route /api/cron/send-missing-invoices) — zone paiements interdite, aucun impact SEO (/api reste en Disallow dans robots.ts, aucune page publique modifiée). Aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin. PR #52 (montée Next.js) toujours ouverte, hors périmètre SEO, non touchée.
 - En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
+
+## Run 2026-12-19 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable : changements de code sur main depuis le 18/12 = PR #62 (messages clients en base, boîte back-office, alerte SAV : /admin/messages, /api/admin/*, /api/contact, /api/orders/[id]/return, src/lib/email.ts, migration 045) — zone admin/API, aucune page publique modifiée, aucun impact SEO (/admin et /api restent en Disallow dans robots.ts). Aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin. PR #52 (montée Next.js) toujours ouverte, hors périmètre SEO, non touchée.
+- En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
