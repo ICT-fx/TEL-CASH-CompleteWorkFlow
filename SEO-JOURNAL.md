@@ -258,3 +258,7 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 ## Run 2026-12-19 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : changements de code sur main depuis le 18/12 = PR #62 (messages clients en base, boîte back-office, alerte SAV : /admin/messages, /api/admin/*, /api/contact, /api/orders/[id]/return, src/lib/email.ts, migration 045) — zone admin/API, aucune page publique modifiée, aucun impact SEO (/admin et /api restent en Disallow dans robots.ts). Aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin. PR #52 (montée Next.js) toujours ouverte, hors périmètre SEO, non touchée.
 - En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
+
+## Run 2026-12-20 (branche claude/tel-cash-seo = main)
+- Rien d'actionnable : seul changement sur main depuis le 19/12 = journal SEO (PR #63) ; aucun changement de code ; aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin. PR #52 (montée Next.js) toujours ouverte, hors périmètre SEO, non touchée.
+- En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
