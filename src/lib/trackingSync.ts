@@ -18,6 +18,7 @@ import { sendShippedEmail } from '@/lib/email';
 import { buildOrderNumberMap } from '@/lib/orderNumber';
 import { orderCustomerEmail, orderCustomerName } from '@/lib/orderCustomer';
 import { getOrderInvoiceLinksSafe, bestInvoiceLink } from '@/lib/invoice';
+import { markShipped } from '@/lib/crm/shippedAt';
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -55,6 +56,7 @@ export async function syncOrderTracking(db: Db, order: any): Promise<SyncResult>
 
   res.updated = true;
   res.trackingNumber = t.trackingNumber;
+  await markShipped(db, order.id); // base du J+10 (sans effet bloquant)
 
   const to = orderCustomerEmail(order);
   if (to) {

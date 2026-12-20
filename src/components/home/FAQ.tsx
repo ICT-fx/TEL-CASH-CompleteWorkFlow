@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Mail } from 'lucide-react';
 import { HOME_FAQ } from '@/lib/faq';
-import { Button } from '@/components/ui/Button';
+import { NewsletterForm } from '@/components/newsletter/NewsletterForm';
 
 export function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -42,24 +42,10 @@ export function FAQ() {
                 Ne manquez aucune bonne affaire !
               </h2>
               <p className="text-white/80 mb-8 text-lg font-medium max-w-md">
-                Inscrivez-vous à notre newsletter et recevez nos offres exclusives en avant-première.
+                Les arrivages et les nouvelles de la boutique, deux e-mails par mois au plus. Pas de spam, désinscription en un clic.
               </p>
 
-              <form className="flex flex-col sm:flex-row gap-4 mb-6">
-                <input
-                  type="email"
-                  placeholder="Votre adresse email"
-                  className="flex-grow rounded-xl px-6 py-4 bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-inner backdrop-blur-md transition-all"
-                  required
-                />
-                <Button className="bg-[#2563eb] text-white hover:bg-blue-700 shadow-xl border-none font-bold">
-                  S'inscrire
-                </Button>
-              </form>
-
-              <p className="text-[10px] text-white/40">
-                En vous inscrivant, vous acceptez notre politique de confidentialité. (RGPD)
-              </p>
+              <NewsletterForm tone="dark" source="home_faq" />
             </div>
           </motion.div>
 

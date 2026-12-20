@@ -74,7 +74,9 @@ function fromAddress(): string {
 // 587 = STARTTLS. nodemailer est importé dynamiquement (serveur uniquement).
 // Options d'envoi : « Répondre » qui va directement au client (replyTo) et
 // copie cachée de contrôle (bcc, voir EMAIL_COPY_TO).
-interface SendOpts { replyTo?: string; bcc?: string[] }
+// headers : en-têtes ajoutés (ex. List-Unsubscribe pour les e-mails relationnels
+// et marketing, RFC 8058). text : version texte brut (multipart/alternative).
+export interface SendOpts { replyTo?: string; bcc?: string[]; headers?: Record<string, string>; text?: string; from?: string }
 
 async function sendViaSmtp(to: string, subject: string, html: string, opts: SendOpts = {}): Promise<EmailResult> {
   const host = env('SMTP_HOST');
@@ -90,7 +92,9 @@ async function sendViaSmtp(to: string, subject: string, html: string, opts: Send
       auth: user ? { user, pass } : undefined,
     });
     await transporter.sendMail({
-      from: fromAddress(), to, subject, html,
+      from: opts.from || fromAddress(), to, subject, html,
+      ...(opts.text ? { text: opts.text } : {}),
+      ...(opts.headers ? { headers: opts.headers } : {}),
       ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
       ...(opts.bcc && opts.bcc.length ? { bcc: opts.bcc } : {}),
     });
@@ -107,7 +111,9 @@ async function sendViaResend(to: string, subject: string, html: string, opts: Se
       method: 'POST',
       headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: fromAddress(), to, subject, html,
+        from: opts.from || fromAddress(), to, subject, html,
+        ...(opts.text ? { text: opts.text } : {}),
+        ...(opts.headers ? { headers: opts.headers } : {}),
         ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
         ...(opts.bcc && opts.bcc.length ? { bcc: opts.bcc } : {}),
       }),
@@ -132,7 +138,7 @@ function invoiceBlock(invoiceUrl?: string | null): string {
 }
 
 // Dispatcher : SMTP en priorité (boîte pro du domaine), sinon Resend.
-async function sendEmail(to: string, subject: string, html: string, opts: SendOpts = {}): Promise<EmailResult> {
+export async function sendEmail(to: string, subject: string, html: string, opts: SendOpts = {}): Promise<EmailResult> {
   if (!to) return { sent: false, reason: 'destinataire manquant' };
   if (env('SMTP_HOST')) return sendViaSmtp(to, subject, html, opts);
   if (env('RESEND_API_KEY')) return sendViaResend(to, subject, html, opts);

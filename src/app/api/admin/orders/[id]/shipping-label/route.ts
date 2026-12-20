@@ -15,6 +15,7 @@ import { sendShippedEmail } from '@/lib/email';
 import { getOrderInvoiceLinksSafe, bestInvoiceLink } from '@/lib/invoice';
 import { buildOrderNumberMap } from '@/lib/orderNumber';
 import { orderCustomerEmail, orderCustomerName, orderCustomerPhone } from '@/lib/orderCustomer';
+import { markShipped } from '@/lib/crm/shippedAt';
 
 export const runtime = 'nodejs';
 
@@ -172,6 +173,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         error: `Bordereau créé chez Boxtal (réf. ${shipment.orderId}) mais non enregistré sur la commande : ${updErr.message}. Ne pas régénérer — prévenir le développeur.`,
       }, { status: 500 });
     }
+
+    // Expédition effective (base du J+10) : seulement avec un vrai n° transporteur.
+    // Mise à jour séparée et sans effet bloquant : si la migration 046 n'est pas
+    // encore passée, la colonne n'existe pas et on continue normalement.
+    if (carrierNumber) await markShipped(supabase, id);
 
     // Email client « commande expédiée » UNIQUEMENT avec un vrai n° Chronopost.
     let email: { sent: boolean; reason?: string } = {

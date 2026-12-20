@@ -1,4 +1,5 @@
 import { Mail } from 'lucide-react';
+import { NewsletterForm } from '@/components/newsletter/NewsletterForm';
 
 export function Newsletter() {
   return (
@@ -19,28 +20,12 @@ export function Newsletter() {
               Ne manquez aucune bonne affaire !
             </h2>
             <p className="text-white/95 text-base md:text-[17px] font-medium leading-relaxed max-w-xl">
-              Inscrivez-vous à notre newsletter et recevez nos offres exclusives en avant-première, ainsi qu'un code promo de -10€ sur votre première commande.
+              Les arrivages et les nouvelles de la boutique, deux e-mails par mois au plus. Pas de spam, désinscription en un clic.
             </p>
           </div>
 
           <div className="w-full mt-2 relative z-10">
-            <form className="flex flex-col sm:flex-row gap-4 w-full" onSubmit={(e) => e.preventDefault()}>
-              <input
-                type="email"
-                placeholder="Votre adresse email"
-                className="flex-1 bg-white text-slate-900 px-6 py-4 rounded-xl outline-none placeholder:text-slate-400 font-medium shadow-sm transition-shadow focus:ring-4 focus:ring-white/30"
-                required
-              />
-              <button
-                type="submit"
-                className="bg-white text-black font-bold px-8 py-4 rounded-xl hover:bg-slate-50 transition-colors shadow-md sm:w-auto w-full text-base"
-              >
-                S'inscrire
-              </button>
-            </form>
-            <p className="text-white/70 text-xs mt-5 leading-normal max-w-2xl font-medium">
-              En vous inscrivant, vous acceptez notre politique de confidentialité. Vous pouvez vous désincrire à tout moment. (RGPD)
-            </p>
+            <NewsletterForm tone="dark" source="home" />
           </div>
 
         </div>
