@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/reparation-telephone-angers`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE_URL}/rachat-telephone-angers`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE_URL}/reconditionne-ou-occasion`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${BASE_URL}/quel-iphone-reconditionne-choisir`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE_URL}/reconditionnement`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${BASE_URL}/qui-sommes-nous`, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${BASE_URL}/contact`, changeFrequency: 'monthly', priority: 0.4 },

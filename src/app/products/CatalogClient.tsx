@@ -842,9 +842,27 @@ function CatalogContent() {
 
 // Wrapper exporté : Suspense requis par useSearchParams sur une page client.
 // La page serveur (page.tsx) porte les metadata SEO.
+// Le fallback est le SEUL HTML du catalogue servi aux robots (page statique) :
+// il porte donc le même titre H1 que CatalogContent, qui le remplace ensuite.
 export default function CatalogClient() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F9F8F5] flex items-center justify-center"><div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" /></div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F9F8F5]">
+          <section className="bg-white border-b border-[#E4E8F0]">
+            <div className="container mx-auto px-4 md:px-6 max-w-[1180px] pt-5 pb-3.5 md:pt-10 md:pb-8">
+              <h1 className="m-0 text-[24px] md:text-[40px] font-extrabold tracking-[-0.02em] text-[#0A0F1E]">
+                Smartphones reconditionnés
+              </h1>
+              <p className="mt-1 text-[14px] md:text-[16px] font-semibold text-[#5B6478]">
+                garantis 24 mois · retrait gratuit à Angers
+              </p>
+            </div>
+          </section>
+          <div className="flex justify-center py-24"><div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" /></div>
+        </div>
+      }
+    >
       <CatalogContent />
     </Suspense>
   );
