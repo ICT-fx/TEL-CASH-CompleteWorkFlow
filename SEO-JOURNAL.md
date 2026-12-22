@@ -266,3 +266,11 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 ## Run 2026-12-21 (branche claude/tel-cash-seo = main)
 - Rien d'actionnable : seul changement sur main depuis le 20/12 = journal SEO (PR #64) ; aucun changement de code ; aucune mention « Phone Cash » ; aucune garantie « 12 mois » hors admin. Nouvelle PR #65 (CRM newsletter / avis J+10, non mergée) relue côté SEO : pages /newsletter/* déjà en noindex via leur layout, FAQ home = seul le bloc newsletter change (aucun impact garantie/retours) → rien à corriger. PR #52 (montée Next.js) toujours ouverte, hors périmètre SEO, non touchée.
 - En attente inchangé : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), Fantin (redirection apex → www en 307), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard.
+
+## Run 2026-12-22 (branche claude/tel-cash-seo)
+- Audit du site en ligne (accès réseau disponible) : les 104 URL du sitemap répondent 200, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- [x] /products : aucun H1 dans le HTML servi (catalogue rendu côté client, seul l'indicateur de chargement était envoyé) → H1 ajouté dans le fallback de CatalogClient, même texte que le catalogue.
+- [x] Fiches iPhone SE : titles « (2nd generation) » / « (3rd generation) » → « (2020) » / « (2022) » via prettyModelName (title, description, OG, liste « Tous nos modèles »). URL et JSON-LD inchangés.
+- [x] P2.11 : guide /quel-iphone-reconditionne-choisir. Durées iOS : Apple ne publie pas de date de fin, donc aucune durée annoncée ; à la place, compatibilité iOS 27, année de sortie et Apple Intelligence relevées sur apple.com/support.apple.com le 22/12/2026 (src/lib/iphoneGuide.ts, à revérifier à chaque iOS majeur). Prix « dès » = catalogue réel (ISR 1 h). Footer, sitemap, IndexNow, llms.txt.
+- Constat : redirection telandcash.fr → www désormais en 308 (le point « Fantin, 307 » est réglé).
+- En attente : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard. PR #52 (Next.js) et #65 (CRM) ouvertes, hors périmètre, non touchées.

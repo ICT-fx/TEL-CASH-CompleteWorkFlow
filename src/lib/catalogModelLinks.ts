@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase-admin';
 import { isAllowedPhone } from '@/lib/catalogModels';
+import { prettyModelName } from '@/lib/homeModels';
 import { productUrl } from '@/lib/productUrl';
 
 // Un lien par modèle (variante au plus petit id = URL stable), même source et
@@ -42,7 +43,7 @@ export async function getCatalogModelLinks(): Promise<CatalogModelLink[]> {
       const key = `${p.brand}|${p.model}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      links.push({ label: p.model, href: productUrl(p) });
+      links.push({ label: prettyModelName(p.model), href: productUrl(p) });
     }
     return links.sort((a, b) => a.label.localeCompare(b.label, 'fr', { numeric: true }));
   } catch {

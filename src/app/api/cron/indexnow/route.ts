@@ -12,7 +12,7 @@ const KEY = 'd2e84bc7adb9e80b68bdb84ee5cfecd2';
 const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://telandcash.fr').replace(/\/+$/, '');
 const STATIC_PATHS = [
   '/', '/products', '/iphone-reconditionne-angers', '/telephone-reconditionne-angers', '/magasin-telephone-angers',
-  '/reparation-telephone-angers', '/rachat-telephone-angers', '/reconditionne-ou-occasion', '/engagements', '/reconditionnement',
+  '/reparation-telephone-angers', '/rachat-telephone-angers', '/reconditionne-ou-occasion', '/quel-iphone-reconditionne-choisir', '/engagements', '/reconditionnement',
   '/qui-sommes-nous', '/contact', '/retours', '/accessoires',
 ];
 

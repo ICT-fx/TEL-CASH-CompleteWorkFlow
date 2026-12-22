@@ -6,6 +6,7 @@ import { buildVariantMatrix, type RawProduct } from '@/lib/productVariants';
 import { resolveProductImage } from '@/lib/productImage';
 import { isAllowedPhone } from '@/lib/catalogModels';
 import { SHIPPING_FEE_EUR } from '@/lib/shipping';
+import { prettyModelName } from '@/lib/homeModels';
 import { productUrl, suffixFromSlug, uuidRangeFromSuffix, productSlug, UUID_RE } from '@/lib/productUrl';
 import ProductDetailClient from './ProductDetailClient';
 import AccessoryDetailClient from './AccessoryDetailClient';
@@ -129,7 +130,8 @@ export async function generateMetadata(
     };
   }
 
-  const name = `${sku.brand} ${sku.model}`.trim();
+  // « iPhone SE (2nd generation) » → « iPhone SE (2020) » : nom courant en français.
+  const name = `${sku.brand} ${prettyModelName(sku.model || '')}`.trim();
   const matrix = buildVariantMatrix(siblings);
   // Sell-to-order : le prix « à partir de » ignore le stock (toute variante priée est commandable).
   const prices = matrix.variants.filter((v) => v.price > 0).map((v) => v.price);
