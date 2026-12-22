@@ -65,6 +65,7 @@ const SERVICE_LINKS = [
   { href: '/rachat-telephone-angers', label: 'Rachat de téléphone' },
   { href: '/magasin-telephone-angers', label: 'Le magasin à Angers' },
   { href: '/reconditionne-ou-occasion', label: 'Reconditionné ou occasion ?' },
+  { href: '/quel-iphone-reconditionne-choisir', label: 'Quel iPhone choisir ?' },
   { href: '/#faq', label: 'FAQ' },
   { href: '/contact', label: 'Nous contacter' },
 ];
