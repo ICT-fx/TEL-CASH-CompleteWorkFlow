@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ServiceLinks } from '@/components/local/ServiceLinks';
 import { pageSocial } from '@/lib/seoOg';
 import { CLIENT_GRADES } from '@/lib/grades';
 import { getStorefrontModels } from '@/lib/catalogServer';
@@ -195,7 +196,7 @@ export default async function QuelIphoneReconditionnePage() {
           ))}
         </div>
 
-        <p className="mb-2">
+        <p className="mb-6">
           <Link href="/iphone-reconditionne-angers" className={link}>iPhone reconditionné à Angers</Link>
           {' · '}
           <Link href="/reconditionne-ou-occasion" className={link}>Reconditionné ou occasion</Link>
@@ -206,6 +207,7 @@ export default async function QuelIphoneReconditionnePage() {
           {' · '}
           <Link href="/products" className={link}>Voir le catalogue</Link>
         </p>
+        <ServiceLinks current="/quel-iphone-reconditionne-choisir" />
         <p className="text-sm text-slate-400">Dernière mise à jour : {UPDATED}</p>
       </article>
     </main>

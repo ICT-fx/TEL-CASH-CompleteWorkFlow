@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ServiceLinks } from '@/components/local/ServiceLinks';
 import { pageSocial } from '@/lib/seoOg';
 import { CLIENT_GRADES } from '@/lib/grades';
 
@@ -127,7 +128,7 @@ export default function ReconditionneOuOccasionPage() {
           ))}
         </div>
 
-        <p className="mb-2">
+        <p className="mb-6">
           <Link href="/reconditionnement" className={link}>Le reconditionnement en détail</Link>
           {' · '}
           <Link href="/engagements" className={link}>Nos engagements</Link>
@@ -136,6 +137,7 @@ export default function ReconditionneOuOccasionPage() {
           {' · '}
           <Link href="/products" className={link}>Voir le catalogue</Link>
         </p>
+        <ServiceLinks current="/reconditionne-ou-occasion" />
         <p className="text-sm text-slate-400">Dernière mise à jour : {UPDATED}</p>
       </article>
     </main>

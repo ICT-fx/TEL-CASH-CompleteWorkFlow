@@ -24,12 +24,18 @@ const UPDATED = '7 décembre 2026';
 // ISR : liste des modèles et prix « dès » lus en base, régénérés toutes les heures.
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  alternates: { canonical: PATH },
-  title: TITLE,
-  description: DESCRIPTION,
-  ...pageSocial(PATH, TITLE, DESCRIPTION),
-};
+// Titre et description avec le prix « dès » du jour (même source que la page) :
+// 774 impressions pour 0,6 % de clics au 21/12/2026 dans Search Console.
+export async function generateMetadata(): Promise<Metadata> {
+  const iphones = (await getStorefrontModels()).filter((m) => m.brand.toLowerCase() === 'apple');
+  const cheapest = [...iphones].sort((a, b) => a.minPrice - b.minPrice)[0];
+  const from = cheapest ? fromPrice(cheapest.minPrice) : '';
+  const title = from ? `iPhone reconditionné à Angers dès ${from}, garanti 24 mois | TEL & CASH` : TITLE;
+  const description = from
+    ? `iPhone reconditionnés dès ${from} à Angers, garantis 24 mois. Boutique au 10 rue Saint-Étienne, retrait gratuit ou livraison suivie. Voir les modèles et les prix.`
+    : DESCRIPTION;
+  return { alternates: { canonical: PATH }, title, description, ...pageSocial(PATH, title, description) };
+}
 
 const BASE_FAQ = [
   {
