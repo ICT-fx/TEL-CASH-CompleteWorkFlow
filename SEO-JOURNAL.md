@@ -282,3 +282,9 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - Pistes suivantes, par impact : liens internes vers /reparation et /rachat (4e sur google.fr) depuis les pages qui ont du trafic ; /products (1 123 impressions, position 11,3) ; 467 URL en 404 (rediriger seulement celles qui ont un équivalent proche).
 - Next.js est passé en 15.5.31 (Fantin, 22/12) ; PR #65 fusionnée. P1.10 : Search Console et Bing Webmaster sont validés.
 
+
+## Run 2026-12-23 (branche claude/tel-cash-seo, PR #68)
+- [x] Liens internes vers /reparation-telephone-angers et /rachat-telephone-angers (jusqu'ici surtout dans le pied de page) : bloc « Nos services à Angers » (composant ServiceLinks existant) ajouté sous le catalogue /products et en bas des guides /reconditionne-ou-occasion et /quel-iphone-reconditionne-choisir. Accueil et /iphone-reconditionne-angers non touchés.
+- Contrôle en ligne : 105 URL du sitemap, toutes en 200 ; aucune mention « Phone Cash » dans src/ et public/.
+- À faire vers le 01/01/2027 : revérifier dans Search Console si /reparation-telephone-angers est indexée ; sinon proposer un lien dans le corps de l'accueil (pas d'accès Search Console depuis la routine).
+- En attente : liste des 467 URL en 404 (export Search Console, à fournir par Yanis) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; retours : 14 jours sur le site (choix Yanis du 14/10) alors que la consigne de la routine dit encore 30 jours.
