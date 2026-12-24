@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { getCatalogModelLinks } from '@/lib/catalogModelLinks';
@@ -34,7 +35,8 @@ export function pickReplacementPath(slug: string, paths: string[]): string | nul
   return match && match !== `/products/${slug}` ? match : null;
 }
 
-export async function findReplacementPath(param: string): Promise<string | null> {
+// cache() : generateMetadata et la page attendent la même recherche.
+export const findReplacementPath = cache(async (param: string): Promise<string | null> => {
   try {
     const supabase = createAdminClient();
     let slug = param;
@@ -68,4 +70,4 @@ export async function findReplacementPath(param: string): Promise<string | null>
   } catch {
     return null;
   }
-}
+});

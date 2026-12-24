@@ -94,6 +94,15 @@ function absoluteImage(sku: RawProduct, siblings: RawProduct[]): string | null {
   return url.startsWith('http') ? url : `${BASE_URL}${url}`;
 }
 
+// Variante retirée du catalogue : 308 vers le même modèle s'il est encore vendu,
+// sinon 404. generateMetadata ET la page doivent passer par ici : elles tournent en
+// parallèle, un notFound() immédiat dans l'une masquerait la redirection de l'autre.
+async function redirectToModelOrNotFound(param: string): Promise<never> {
+  const replacement = await findReplacementPath(param);
+  if (replacement) permanentRedirect(replacement);
+  notFound();
+}
+
 export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> },
 ): Promise<Metadata> {
@@ -103,13 +112,7 @@ export async function generateMetadata(
   // AVANT le streaming du shell loading.tsx) : c'est le seul endroit où leur
   // statut HTTP (404 / 308) est correctement émis. La page (sous Suspense)
   // re-vérifie en filet de sécurité.
-  if (!data) {
-    // Variante retirée du catalogue : 308 vers le même modèle s'il est encore
-    // vendu, sinon 404.
-    const replacement = await findReplacementPath(id);
-    if (replacement) permanentRedirect(replacement);
-    notFound();
-  }
+  if (!data) return redirectToModelOrNotFound(id);
   const canonicalPath = productUrl(data.sku);
   if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
   const { sku, siblings } = data;
@@ -176,7 +179,7 @@ export default async function ProductDetailPage(
 ) {
   const { id } = await params;
   const data = await getProductData(id);
-  if (!data) notFound();
+  if (!data) return redirectToModelOrNotFound(id);
 
   // Canonicalisation : un seul URL répond en 200 (le slug canonique). Toute
   // autre forme — UUID nu (ancienne URL indexée) OU slug dont la partie texte
