@@ -288,3 +288,10 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - Contrôle en ligne : 105 URL du sitemap, toutes en 200 ; aucune mention « Phone Cash » dans src/ et public/.
 - À faire vers le 01/01/2027 : revérifier dans Search Console si /reparation-telephone-angers est indexée ; sinon proposer un lien dans le corps de l'accueil (pas d'accès Search Console depuis la routine).
 - En attente : liste des 467 URL en 404 (export Search Console, à fournir par Yanis) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; retours : 14 jours sur le site (choix Yanis du 14/10) alors que la consigne de la routine dit encore 30 jours.
+
+
+## Run 2026-12-24 (branche claude/tel-cash-seo)
+- [x] 404 des fiches produit : une variante retirée du catalogue (URL slug, ou ancien UUID encore en base) redirige en 308 vers le MÊME modèle s'il est encore vendu, à son URL du sitemap ; sinon 404 comme avant (`src/lib/retiredProduct.ts`, 5 tests). Aucune redirection si la base ne répond pas. Constaté en ligne avant correctif : /products/iphone-13-512go-comme-neuf-ffff01 = 404 alors que l'iPhone 13 est en vente. Part des 467 URL en 404 concernée : inconnue sans l'export Search Console.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions tous uniques, 1 seul H1 par page, aucun JSON-LD invalide, aucune image sans alt ; aucune mention « Phone Cash » dans src/ et public/.
+- Constat à arbitrer (non modifié, contenu visible) : les fiches smartphone vérifiées (3) n'ont aucun lien vers une autre fiche dans leur HTML (« Vous aimerez aussi » est chargé côté client). Proposition : bloc « Autres modèles {marque} » rendu côté serveur en bas de fiche.
+- En attente inchangé : export des 404 (Yanis) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
