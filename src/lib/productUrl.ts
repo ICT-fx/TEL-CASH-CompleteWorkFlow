@@ -68,6 +68,20 @@ export function suffixFromSlug(param: string): string | null {
   return /^[0-9a-f]{6}$/i.test(seg) ? seg.toLowerCase() : null;
 }
 
+// Partie « modèle » d'un slug produit : on retire le suffixe 6-hex, puis le jeton
+// de grade, puis le stockage. « iphone-13-128go-etat-correct-00f88d » → « iphone-13 ».
+// null si le segment n'a pas la forme d'un slug produit.
+export function modelKeyFromSlug(param: string): string | null {
+  const suffix = suffixFromSlug(param);
+  if (!suffix) return null;
+  const key = param
+    .toLowerCase()
+    .slice(0, -(suffix.length + 1))
+    .replace(/-(comme-neuf|tres-bon-etat|etat-correct)$/, '')
+    .replace(/-\d+(go|to)$/, '');
+  return key || null;
+}
+
 // Intervalle d'UUID couvrant tous les ids dont les 6 premiers hex == suffix.
 // Permet un lookup déterministe via .gte('id', lo).lt('id', hi) sur la colonne uuid.
 export function uuidRangeFromSuffix(suffix: string): { lo: string; hi: string | null } | null {
