@@ -8,6 +8,7 @@ import { isAllowedPhone } from '@/lib/catalogModels';
 import { SHIPPING_FEE_EUR } from '@/lib/shipping';
 import { prettyModelName } from '@/lib/homeModels';
 import { productUrl, suffixFromSlug, uuidRangeFromSuffix, productSlug, UUID_RE } from '@/lib/productUrl';
+import { findReplacementPath } from '@/lib/retiredProduct';
 import ProductDetailClient from './ProductDetailClient';
 import AccessoryDetailClient from './AccessoryDetailClient';
 
@@ -102,7 +103,13 @@ export async function generateMetadata(
   // AVANT le streaming du shell loading.tsx) : c'est le seul endroit où leur
   // statut HTTP (404 / 308) est correctement émis. La page (sous Suspense)
   // re-vérifie en filet de sécurité.
-  if (!data) notFound();
+  if (!data) {
+    // Variante retirée du catalogue : 308 vers le même modèle s'il est encore
+    // vendu, sinon 404.
+    const replacement = await findReplacementPath(id);
+    if (replacement) permanentRedirect(replacement);
+    notFound();
+  }
   const canonicalPath = productUrl(data.sku);
   if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
   const { sku, siblings } = data;
