@@ -296,3 +296,10 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions tous uniques, 1 seul H1 par page, aucun JSON-LD invalide, aucune image sans alt ; aucune mention « Phone Cash » dans src/ et public/.
 - Constat à arbitrer (non modifié, contenu visible) : les fiches smartphone vérifiées (3) n'ont aucun lien vers une autre fiche dans leur HTML (« Vous aimerez aussi » est chargé côté client). Proposition : bloc « Autres modèles {marque} » rendu côté serveur en bas de fiche.
 - En attente inchangé : export des 404 (Yanis) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-25 (branche claude/tel-cash-seo)
+- Vérifié en ligne : la redirection du 24/12 fonctionne (/products/iphone-13-512go-comme-neuf-ffff01 → 308 vers la fiche iPhone 13 du sitemap). 105 URL du sitemap en 200, titles uniques, 1 H1 par page, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- [x] P2.11 (liens internes) : les fiches smartphone ne pointaient vers /reconditionnement et /engagements que depuis le pied de page → deux liens ajoutés sous « Quel état choisir ? » (`GradeExplainer.tsx`).
+- [x] Fiches accessoires : « Angers » ajouté au title (P0.2 le disait fait le 06/10, il manquait sur ces fiches) ; meta description limitée à 160 caractères par phrases entières (`src/lib/metaDescription.ts`, 3 tests) : la protection ScreenArmor en avait 445. Texte affiché inchangé.
+- Constat pour Édouard (donnée du catalogue, non modifiée) : la fiche « Chargeur secteur 20W USB-C (+ câble Type-C) » est décrite comme un « pack de charge rapide 25 W ». Quelle est la bonne puissance ?
+- En attente inchangé : export des 404 (Yanis) ; bloc « Autres modèles {marque} » sur les fiches (proposé le 24/12) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.

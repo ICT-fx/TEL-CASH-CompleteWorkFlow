@@ -8,6 +8,7 @@ import { isAllowedPhone } from '@/lib/catalogModels';
 import { SHIPPING_FEE_EUR } from '@/lib/shipping';
 import { prettyModelName } from '@/lib/homeModels';
 import { productUrl, suffixFromSlug, uuidRangeFromSuffix, productSlug, UUID_RE } from '@/lib/productUrl';
+import { metaDescription } from '@/lib/metaDescription';
 import { findReplacementPath } from '@/lib/retiredProduct';
 import ProductDetailClient from './ProductDetailClient';
 import AccessoryDetailClient from './AccessoryDetailClient';
@@ -120,16 +121,16 @@ export async function generateMetadata(
   // Accessoire : metadata simple (pas de « reconditionné »).
   if (isAccessory(sku)) {
     const accName = (sku.model || 'Accessoire').trim();
-    const accDesc = String((sku as { condition_description?: string | null }).condition_description || '').trim()
+    const accDesc = metaDescription(String((sku as { condition_description?: string | null }).condition_description || ''))
       || `${accName} — accessoire ${sku.brand || 'd-power'}. Livraison suivie, paiement sécurisé.`;
     const accImage = absoluteImage(sku, siblings);
     const accCanonical = `${BASE_URL}${productUrl(sku)}`;
     return {
-      title: `${accName} — TEL & CASH`,
+      title: `${accName} — TEL & CASH Angers`,
       description: accDesc,
       alternates: { canonical: accCanonical },
       openGraph: {
-        title: `${accName} — TEL & CASH`,
+        title: `${accName} — TEL & CASH Angers`,
         description: accDesc,
         url: accCanonical,
         siteName: 'TEL & CASH',
