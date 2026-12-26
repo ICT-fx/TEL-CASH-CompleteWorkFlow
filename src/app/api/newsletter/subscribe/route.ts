@@ -31,8 +31,7 @@ export async function POST(req: Request) {
       ipHash: ipHash(ip),
       source: typeof body?.source === 'string' ? body.source.slice(0, 40) : 'site',
     });
-    // Seul un échec technique d'envoi est remonté (l'utilisateur peut réessayer).
-    if (outcome === 'send_failed') return NextResponse.json({ ok: false, error: 'temporary' }, { status: 503 });
+    void outcome; // détaillé pour les tests ; la réponse ne révèle rien
     return NextResponse.json(GENERIC);
   } catch (e: any) {
     console.error('[newsletter] inscription :', e?.message);

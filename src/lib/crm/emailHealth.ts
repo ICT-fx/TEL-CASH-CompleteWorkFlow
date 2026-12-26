@@ -13,8 +13,8 @@ const RULES: [RegExp, MailKind][] = [
   [/est expédiée/, 'shipped'],
   [/prête à retirer|retirée/, 'pickup'],
   [/^Votre (facture|avoir)/, 'invoice'],
-  [/tient ses promesses|Une question d[’']Édouard/, 'review_request'],
-  [/inscription|Bienvenue chez Tel and Cash|Ce que vous allez recevoir|Ce qu[’']on vérifie|85 % minimum/, 'newsletter'],
+  [/tient ses promesses|Une question d[’']Édouard|comment ça se passe avec|Alors, ce téléphone|comment se passe votre|Votre avis sur votre commande/, 'review_request'],
+  [/inscription|Confirmez votre adresse|Il manque un clic|Bienvenue|Ce que vous allez recevoir|Ce qu[’']on vérifie|85 %|batterie dure|revendre votre téléphone|Revendre son téléphone/, 'newsletter'],
 ];
 
 export function classify(subject: string): MailKind {
