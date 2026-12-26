@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   } else {
     body = (
       <>
-        <h1 className="mt-3 text-2xl md:text-3xl font-black text-[#0B1437]">Ne plus recevoir {what} ?</h1>
+        <h1 className="mt-3 text-2xl md:text-3xl font-black text-[#0B1437]">Ne plus recevoir {what}&nbsp;?</h1>
         <p className="mt-4 text-slate-600 leading-relaxed">Adresse concernée : <strong>{mask(email)}</strong>. Un clic suffit, sans compte ni mot de passe.</p>
         {e === 'temporary' && <p role="alert" className="mt-4 text-red-700">Petit souci technique, réessayez dans un instant.</p>}
         <form method="post" action="/api/newsletter/unsubscribe" className="mt-8">
