@@ -107,8 +107,8 @@ describe('contenus', () => {
   });
   it('retrait en boutique : texte adapté, pas de colis', () => {
     const m = reviewRequestEmail({ customerName: 'Léa', productName: 'iPhone 12', orderNumber: 'n°1', reviewUrl: 'https://fr.trustpilot.com/evaluate/telandcash.fr', unsubscribeUrl: 'https://y', pickup: true });
-    expect(m.html).toContain('vous repartiez de la boutique avec votre iPhone 12');
-    expect(m.html + m.text).not.toMatch(/emballé|partait de notre atelier/);
+    expect(m.html).toContain('Vous avez récupéré votre iPhone 12 en boutique');
+    expect(m.html + m.text).not.toMatch(/est parti/);
   });
   it('aucun e-mail ne promet de réduction ni de code', () => {
     const all = [r, confirmEmail({ confirmUrl: 'https://x' }), welcomeEmail({ siteUrl: 'https://www.telandcash.fr', unsubscribeUrl: 'https://y' }), newsletter1Email({ siteUrl: 'https://www.telandcash.fr', unsubscribeUrl: 'https://y' })];
@@ -121,7 +121,7 @@ describe('contenus', () => {
   });
   it('pas de filtrage des avis : le lien d’avis est donné à tous, avant l’offre d’aide', () => {
     expect(r.html.indexOf('trustpilot')).toBeGreaterThan(-1);
-    expect(r.html.indexOf('trustpilot')).toBeLessThan(r.html.indexOf('02 85 35 95 32'));
+    expect(r.html.indexOf('trustpilot')).toBeLessThan(r.html.indexOf('répondez à ce mail'));
   });
   it('UTM sans donnée personnelle, seulement sur nos liens', () => {
     const u = utm('https://www.telandcash.fr/products?x=1', 'review_j10');
