@@ -139,13 +139,14 @@ export function reviewRequestEmail(o: {
   const votre = model ? `votre ${model}` : 'votre téléphone';
   const Votre = model ? `Votre ${model}` : 'Votre téléphone';
   const subjectA = prenom ? `${prenom}, comment se passe ${votre} ?` : `Comment se passe ${votre} ?`;
-  const preheader = 'Votre expérience sur Trustpilot en deux minutes. Et notre équipe reste disponible si besoin.';
+  const preheader = 'Votre avis sur Trustpilot en deux minutes, et notre équipe reste là si besoin.';
   const reason = 'Vous recevez ce message car vous avez commandé chez Tel and Cash.';
+  // Pas de durée dans le texte (demande de Yanis du 26/12) : l'envoi reste à J+10.
   const first = o.pickup
-    ? `Vous avez retiré ${votre} dans notre boutique d'Angers il y a 10 jours. Nous espérons qu'il vous donne entière satisfaction.`
-    : `${Votre} vous a été expédié il y a 10 jours. Nous espérons qu'il vous donne entière satisfaction.`;
-  const ask = "Pourriez-vous partager votre expérience sur Trustpilot ? Cela prend deux minutes. Chaque avis, positif ou non, aide d'autres clients à choisir et nous aide à améliorer notre service.";
-  const help = "Un souci avec votre téléphone ? Répondez simplement à cet e-mail. Il est couvert par notre garantie de 24 mois et notre équipe s'en occupe, en boutique ou à distance.";
+    ? `Vous avez récupéré ${votre} dans notre boutique d'Angers. Avez-vous eu le temps de vous faire un avis ? Nous espérons sincèrement qu'il vous plaît.`
+    : `${Votre} est bien parti de notre boutique d'Angers. Avez-vous eu le temps de vous faire un avis ? Nous espérons sincèrement qu'il vous plaît.`;
+  const ask = "Si vous avez deux minutes, votre retour sur Trustpilot nous aiderait beaucoup. Ce qui vous a plu comme ce qui peut être amélioré : chaque avis aide d'autres clients à choisir, et nous aide à faire encore mieux.";
+  const help = "Et si quelque chose ne va pas avec votre téléphone, répondez simplement à cet e-mail. Il est garanti 24 mois et notre équipe s'en occupe avec plaisir, en boutique ou à distance.";
   const once = `Commande ${o.orderNumber}. Ce message ne vous est envoyé qu'une seule fois.`;
   const body = `
     ${p(esc(prenom ? `Bonjour ${prenom},` : 'Bonjour,'))}
@@ -153,7 +154,7 @@ export function reviewRequestEmail(o: {
     ${p(esc(ask))}
     ${button(o.reviewUrl, 'Laisser un avis sur Trustpilot')}
     ${p(esc(help))}
-    <p style="margin:24px 0 0">Merci pour votre confiance,</p>
+    <p style="margin:24px 0 0">Merci beaucoup pour votre confiance,</p>
     ${SIGN_HTML}
     <p class="muted" style="margin:20px 0 0;font-size:14px;color:${MUTED}">${nb(esc(once))}</p>`;
   const html = layout({ preheader, body, footerReason: reason, unsubscribeUrl: o.unsubscribeUrl });
@@ -167,7 +168,7 @@ Laisser un avis sur Trustpilot : ${o.reviewUrl}
 
 ${help}
 
-Merci pour votre confiance,
+Merci beaucoup pour votre confiance,
 ${SIGN_TEXT}
 
 ${once}${textFooter(reason, o.unsubscribeUrl)}`;

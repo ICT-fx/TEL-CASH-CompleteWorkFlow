@@ -7,13 +7,14 @@ import { runReviewQueue } from '@/lib/crm/reviewQueue';
 import { createReviewStore } from '@/lib/crm/reviewStore';
 import { reviewRequestEmail } from '@/lib/crm/templates';
 import { listUnsubscribeHeaders, marketingFrom, signEmailToken, unsubscribePageUrl } from '@/lib/crm/newsletter';
-import { MARKETING_PAUSED } from '@/lib/crm/pause';
+import { REVIEW_REQUESTS_LIVE_SINCE, REVIEW_REQUESTS_PAUSED } from '@/lib/crm/pause';
 
 // Demande d'avis J+10 après l'expédition effective (voir lib/crm/reviewRequest.ts).
 //
-// DÉSACTIVÉ PAR DÉFAUT. Pour envoyer réellement il faut les 2 variables :
-//   REVIEW_REQUESTS_ENABLED=true
-//   REVIEW_REQUESTS_START_AT=2027-01-05T00:00:00+01:00   (rien d'expédié avant n'est sollicité)
+// ACTIVÉ depuis le 26/12/2026 (voir lib/crm/pause.ts) pour les commandes
+// expédiées ou retirées à partir de REVIEW_REQUESTS_LIVE_SINCE.
+//   REVIEW_REQUESTS_ENABLED=false (Vercel) coupe les envois.
+//   REVIEW_REQUESTS_START_AT ne peut que reculer le départ, jamais l'avancer.
 // Lien d'avis : Trustpilot (décision de Yanis du 20/12 : Google a déjà assez
 // d'avis). Surchargeable par REVIEW_URL_HOME / REVIEW_URL_PICKUP.
 // Retraits en boutique inclus (décision du 20/12) ; REVIEW_REQUESTS_INCLUDE_PICKUP=false pour les exclure.
@@ -34,15 +35,17 @@ export async function GET(request: Request) {
   const denied = await authorize(request);
   if (denied) return denied;
 
-  const enabled = process.env.REVIEW_REQUESTS_ENABLED === 'true';
-  const startRaw = process.env.REVIEW_REQUESTS_START_AT;
-  const startAt = startRaw ? new Date(startRaw) : null;
+  const enabled = !REVIEW_REQUESTS_PAUSED && process.env.REVIEW_REQUESTS_ENABLED !== 'false';
+  const liveSince = new Date(REVIEW_REQUESTS_LIVE_SINCE);
+  const envStart = process.env.REVIEW_REQUESTS_START_AT ? new Date(process.env.REVIEW_REQUESTS_START_AT) : null;
+  // On garde la date la plus tardive : jamais de sollicitation avant l'activation.
+  const startAt = envStart && !isNaN(envStart.getTime()) && envStart > liveSince ? envStart : liveSince;
   const reviewUrlHome = process.env.REVIEW_URL_HOME || 'https://fr.trustpilot.com/evaluate/telandcash.fr';
   const reviewUrlPickup = process.env.REVIEW_URL_PICKUP || reviewUrlHome;
   const includePickup = process.env.REVIEW_REQUESTS_INCLUDE_PICKUP !== 'false';
   const forcedDry = new URL(request.url).searchParams.get('dryRun') === '1';
   const ready = enabled && !!startAt && !isNaN(startAt.getTime());
-  const dryRun = MARKETING_PAUSED || forcedDry || !ready;
+  const dryRun = forcedDry || !ready;
 
   const db = createAdminClient();
   const store = createReviewStore(db);
@@ -85,7 +88,7 @@ export async function GET(request: Request) {
   // Pas d'identifiant de commande dans la réponse en mode à blanc : un nombre suffit.
   return NextResponse.json({
     mode: dryRun ? 'dry_run' : 'live',
-    paused: MARKETING_PAUSED || undefined,
+    paused: REVIEW_REQUESTS_PAUSED || undefined,
     notReadyBecause: ready ? undefined : [
       !enabled && 'REVIEW_REQUESTS_ENABLED',
       (!startAt || isNaN(startAt.getTime())) && 'REVIEW_REQUESTS_START_AT',
