@@ -7,6 +7,7 @@ import { runReviewQueue } from '@/lib/crm/reviewQueue';
 import { createReviewStore } from '@/lib/crm/reviewStore';
 import { reviewRequestEmail } from '@/lib/crm/templates';
 import { listUnsubscribeHeaders, marketingFrom, signEmailToken, unsubscribePageUrl } from '@/lib/crm/newsletter';
+import { MARKETING_PAUSED } from '@/lib/crm/pause';
 
 // Demande d'avis J+10 après l'expédition effective (voir lib/crm/reviewRequest.ts).
 //
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
   const includePickup = process.env.REVIEW_REQUESTS_INCLUDE_PICKUP !== 'false';
   const forcedDry = new URL(request.url).searchParams.get('dryRun') === '1';
   const ready = enabled && !!startAt && !isNaN(startAt.getTime());
-  const dryRun = forcedDry || !ready;
+  const dryRun = MARKETING_PAUSED || forcedDry || !ready;
 
   const db = createAdminClient();
   const store = createReviewStore(db);
@@ -84,6 +85,7 @@ export async function GET(request: Request) {
   // Pas d'identifiant de commande dans la réponse en mode à blanc : un nombre suffit.
   return NextResponse.json({
     mode: dryRun ? 'dry_run' : 'live',
+    paused: MARKETING_PAUSED || undefined,
     notReadyBecause: ready ? undefined : [
       !enabled && 'REVIEW_REQUESTS_ENABLED',
       (!startAt || isNaN(startAt.getTime())) && 'REVIEW_REQUESTS_START_AT',

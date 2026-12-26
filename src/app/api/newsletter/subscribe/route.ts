@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { ipHash, normalizeEmail, rateLimited } from '@/lib/crm/newsletter';
 import { subscribe } from '@/lib/crm/subscriptions';
+import { MARKETING_PAUSED } from '@/lib/crm/pause';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
 const GENERIC = { ok: true };
 
 export async function POST(req: Request) {
+  if (MARKETING_PAUSED) return NextResponse.json({ ok: false, error: 'paused' }, { status: 503 });
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'inconnu';
   if (rateLimited(ip)) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 });
