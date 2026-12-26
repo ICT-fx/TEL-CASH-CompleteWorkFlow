@@ -138,6 +138,13 @@ export async function generateMetadata(
         type: 'website',
         ...(accImage ? { images: [{ url: accImage, width: 1200, height: 1200, alt: accName }] } : {}),
       },
+      // Sans ce bloc, Next reprend le twitter:title et l'image de l'accueil.
+      twitter: {
+        card: 'summary_large_image',
+        title: `${accName} — TEL & CASH Angers`,
+        description: accDesc,
+        ...(accImage ? { images: [accImage] } : {}),
+      },
     };
   }
 
