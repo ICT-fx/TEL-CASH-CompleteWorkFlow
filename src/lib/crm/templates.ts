@@ -202,6 +202,8 @@ export function reviewRequestEmail(o: {
   unsubscribeUrl: string;
   /** Retrait en boutique : base = jour du retrait, pas de colis. */
   pickup?: boolean;
+  /** Campagne unique vers les commandes passées : on ne dit pas « il y a 10 jours ». */
+  past?: boolean;
 }): Rendered {
   const prenom = firstName(o.customerName);
   const hello = prenom ? `Bonjour ${esc(prenom)},` : 'Bonjour,';
@@ -213,7 +215,7 @@ export function reviewRequestEmail(o: {
     <p style="margin:0 0 16px">${hello}</p>
     <h1 style="margin:0 0 18px;font-size:27px;line-height:1.22;color:${NAVY}">Alors, ${modelHtml}, il tient ses promesses&nbsp;?</h1>
     ${p("C'est Édouard, de la boutique rue Saint-Étienne à Angers.")}
-    ${p(o.pickup ? `Il y a 10 jours, vous repartiez de la boutique avec ${modelHtml}. Avant de vous le remettre, on l'a passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé. Comme chaque téléphone qu'on vend.` : `Il y a 10 jours, ${modelHtml} partait de notre atelier. Avant de partir, il est passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé, emballé. Comme chaque téléphone qu'on vend.`)}
+    ${p(o.past ? `Il y a quelque temps, vous avez choisi ${modelHtml} chez nous. Avant de vous le confier, on l'a passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé. Comme chaque téléphone qu'on vend.` : o.pickup ? `Il y a 10 jours, vous repartiez de la boutique avec ${modelHtml}. Avant de vous le remettre, on l'a passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé. Comme chaque téléphone qu'on vend.` : `Il y a 10 jours, ${modelHtml} partait de notre atelier. Avant de partir, il est passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé, emballé. Comme chaque téléphone qu'on vend.`)}
     ${p("Les grandes enseignes ont des budgets pub. Nous, on a vous. Votre avis, bon ou moins bon, aide un Angevin qui hésite à se décider. Et il nous dit honnêtement où on doit faire mieux. On les lit tous.")}
     ${button(o.reviewUrl, 'Donner mon avis (2 minutes)')}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="note" style="background:#F3F6FF;border-radius:14px;margin:18px 0 4px"><tr><td style="padding:16px 18px;font-size:15px;line-height:1.6">
@@ -227,7 +229,7 @@ Alors, ${modelText}, il tient ses promesses ?
 
 C'est Édouard, de la boutique rue Saint-Étienne à Angers.
 
-${o.pickup ? `Il y a 10 jours, vous repartiez de la boutique avec ${modelText}. Avant de vous le remettre, on l'a passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé. Comme chaque téléphone qu'on vend.` : `Il y a 10 jours, ${modelText} partait de notre atelier. Avant de partir, il est passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé, emballé. Comme chaque téléphone qu'on vend.`}
+${o.past ? `Il y a quelque temps, vous avez choisi ${modelText} chez nous. Avant de vous le confier, on l'a passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé. Comme chaque téléphone qu'on vend.` : o.pickup ? `Il y a 10 jours, vous repartiez de la boutique avec ${modelText}. Avant de vous le remettre, on l'a passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé. Comme chaque téléphone qu'on vend.` : `Il y a 10 jours, ${modelText} partait de notre atelier. Avant de partir, il est passé entre nos mains : 60 points de contrôle, batterie vérifiée, nettoyé, emballé. Comme chaque téléphone qu'on vend.`}
 
 Les grandes enseignes ont des budgets pub. Nous, on a vous. Votre avis, bon ou moins bon, aide un Angevin qui hésite à se décider. Et il nous dit honnêtement où on doit faire mieux. On les lit tous.
 
