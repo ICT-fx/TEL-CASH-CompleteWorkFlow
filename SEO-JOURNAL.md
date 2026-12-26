@@ -303,3 +303,15 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - [x] Fiches accessoires : « Angers » ajouté au title (P0.2 le disait fait le 06/10, il manquait sur ces fiches) ; meta description limitée à 160 caractères par phrases entières (`src/lib/metaDescription.ts`, 3 tests) : la protection ScreenArmor en avait 445. Texte affiché inchangé.
 - Constat pour Édouard (donnée du catalogue, non modifiée) : la fiche « Chargeur secteur 20W USB-C (+ câble Type-C) » est décrite comme un « pack de charge rapide 25 W ». Quelle est la bonne puissance ?
 - En attente inchangé : export des 404 (Yanis) ; bloc « Autres modèles {marque} » sur les fiches (proposé le 24/12) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Relevé Search Console du 2026-12-25 au soir (session avec Yanis) — l'export des 404 n'est PLUS en attente
+- **Les 467 URL en 404 ont été lues puis testées en ligne une par une : rien à corriger.** 440 sont d'anciennes adresses à identifiant (`/products/<uuid>`), toutes en 404 ; 24 sont des fiches dont le modèle exact n'est plus dans le sitemap (Nord 5, 15R, Z Flip6, Z Flip7 FE, Z Fold7, S22 Plus, S23, S23 Plus, Pixel 9 Pro Fold, Xiaomi 13, produit test) ; 3 redirigent déjà vers le bon modèle grâce au correctif du 24/12. Un 404 est la bonne réponse pour un produit retiré : ne pas les rediriger vers un autre modèle ni vers l'accueil. Chantier clos.
+- /reparation-telephone-angers : toujours inconnue de Google le 25/12, 3 jours après la demande d'indexation. Elle est bien en 200, dans le sitemap, avec un lien depuis l'accueil. Ne pas redemander ; revérifier vers le 01/01/2027.
+- Rapport d'indexation (mis à jour par Google le 21/12) : 303 pages indexées, 687 non indexées (467 en 404, 106 en double, 96 explorées non indexées, 8 détectées, 5 redirections, 3 canoniques, 2 robots.txt).
+
+## Run 2026-12-26 (branche claude/tel-cash-seo)
+- [x] P1.5 (complément) : /retours, /cgv, /mentions et /confidentialite servaient l'og:title et l'og:url de l'ACCUEIL (constaté en ligne) → balises propres à chaque page via `pageSocial`. Fiches accessoires : twitter:title et image de l'accueil → ceux de l'accessoire. Aucun texte visible modifié.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles uniques, 1 H1 par page, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ». Flux /google-shopping.xml en 200.
+- Constat : le sitemap ne contient plus aucun OnePlus (derniers modèles retirés du catalogue), alors que llms.txt cite encore la marque. Non modifié : ne pas retirer une marque Android sans l'accord d'Édouard.
+- Constat mesuré : la plupart des fiches ne reçoivent un lien que de 2 à 4 pages du sitemap. Le bloc « Autres modèles {marque} » proposé le 24/12 reste la piste interne la plus utile ; il attend l'accord de Yanis (contenu visible).
+- En attente inchangé : Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
