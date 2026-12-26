@@ -1,4 +1,9 @@
 // Gabarits des e-mails relationnels et marketing de TEL & CASH.
+// Ton (décision de Yanis, 26/12/2026) : voix d'enseigne professionnelle, en
+// « nous », signée « L'équipe Tel and Cash », comme les grands du secteur
+// (Back Market, Fnac, Recommerce). Pas de première personne au nom d'Édouard.
+// Inscription sans e-mail de confirmation ni mail de bienvenue (consentement
+// par case non cochée, preuve gardée en base, désinscription en un clic).
 // Chaque e-mail fournit : 2 objets distincts (A/B), un préheader, le HTML
 // responsive (tables, mode sombre, images non nécessaires) et le texte brut.
 //
@@ -112,54 +117,14 @@ export function layout(o: LayoutOpts): string {
 // Typographie française : espace insécable avant ? ! : ; (pas de « ? » seul en début de ligne).
 const nb = (s: string) => s.replace(/ ([?!:;])/g, '&nbsp;$1');
 const p = (s: string) => `<p style="margin:0 0 18px">${nb(s)}</p>`;
-const SIGN_HTML = `<p style="margin:24px 0 0">Édouard<br><span class="muted" style="color:${MUTED}">Tel and Cash, Angers</span></p>`;
-const SIGN_TEXT = 'Édouard\nTel and Cash, Angers';
+const SIGN_HTML = `<p style="margin:24px 0 0">L'équipe Tel and Cash<br><span class="muted" style="color:${MUTED}">Téléphones reconditionnés, rachat et réparation à Angers</span></p>`;
+const SIGN_TEXT = "L'équipe Tel and Cash\nTéléphones reconditionnés, rachat et réparation à Angers";
 
 function textFooter(reason: string, unsub?: string): string {
   return `\n\n—\nTel and Cash, ${PICKUP_STORE_ADDRESS_LINE1}, ${PICKUP_STORE_ADDRESS_LINE2}. ${reason}${unsub ? `\nSe désinscrire : ${unsub}` : ''}`;
 }
 
-// ─── 1. Confirmation d'inscription (double opt-in) ──────────────────────────
-export function confirmEmail(o: { confirmUrl: string }): Rendered {
-  const preheader = 'Un clic sur le bouton et vous recevrez la lettre de Tel and Cash.';
-  const body = `
-    ${p('Bonjour,')}
-    ${p("Vous avez laissé votre adresse sur telandcash.fr pour recevoir notre lettre. Il reste à confirmer que c'est bien vous.")}
-    ${button(o.confirmUrl, 'Confirmer mon adresse')}
-    ${p("Le lien marche 7 jours. Si ce n'est pas vous, ne faites rien : sans ce clic, on n'envoie rien.")}
-    <p style="margin:24px 0 0">Édouard, Tel and Cash</p>`;
-  const html = layout({ preheader, body, footerReason: 'Vous recevez ce message car cette adresse a été saisie sur telandcash.fr.' });
-  const text = `Bonjour,
-
-Vous avez laissé votre adresse sur telandcash.fr pour recevoir notre lettre. Il reste à confirmer que c'est bien vous.
-
-Confirmer mon adresse : ${o.confirmUrl}
-
-Le lien marche 7 jours. Si ce n'est pas vous, ne faites rien : sans ce clic, on n'envoie rien.
-
-Édouard, Tel and Cash${textFooter('Vous recevez ce message car cette adresse a été saisie sur telandcash.fr.')}`;
-  return { subjects: ['Confirmez votre adresse', 'Il manque un clic'], preheader, html, text };
-}
-
-// ─── 2. Bienvenue (après confirmation) ──────────────────────────────────────
-export function welcomeEmail(o: { siteUrl: string; unsubscribeUrl: string }): Rendered {
-  const preheader = "Je vous écris quand j'ai quelque chose d'utile à dire. Et j'ai une question pour vous.";
-  const reason = 'Vous recevez ce message car cette adresse est inscrite à la lettre de Tel and Cash.';
-  const lines = [
-    'Bonjour,',
-    `Merci pour l'inscription. Je m'appelle Édouard, je tiens Tel and Cash au ${PICKUP_STORE_ADDRESS_LINE1}, à Angers. On vend des téléphones reconditionnés, on rachète les vôtres et on les répare.`,
-    "Je vous écrirai quand j'aurai quelque chose d'utile : un arrivage intéressant, un conseil pour faire durer votre téléphone, une nouvelle de la boutique.",
-    "Pour situer : chaque téléphone qu'on vend passe 60 points de contrôle. Il part avec une batterie à 85 % minimum et 24 mois de garantie, quel que soit le grade.",
-    'Une question pour finir : vous avez quel téléphone en ce moment, et depuis combien de temps ? Répondez simplement à ce mail. Je lis les réponses.',
-  ];
-  const ps = `PS : la boutique est ouverte du lundi au samedi, de 10 h à 19 h.`;
-  const body = `${lines.map((l) => p(esc(l))).join('\n')}${SIGN_HTML}<p style="margin:24px 0 0">${nb(esc(ps))}</p>`;
-  const html = layout({ preheader, body, footerReason: reason, unsubscribeUrl: o.unsubscribeUrl });
-  const text = `${lines.join('\n\n')}\n\n${SIGN_TEXT}\n\n${ps}${textFooter(reason, o.unsubscribeUrl)}`;
-  return { subjects: ["Bienvenue. C'est Édouard.", 'Ce que vous allez recevoir de nous'], preheader, html, text };
-}
-
-// ─── 3. J+10 après l'expédition effective ou le retrait : avis + aide ────────
+// ─── 1. J+10 après l'expédition effective ou le retrait : avis Trustpilot ────
 export function reviewRequestEmail(o: {
   customerName?: string | null;
   productName?: string | null;
@@ -173,22 +138,23 @@ export function reviewRequestEmail(o: {
   const model = (o.productName || '').trim();
   const votre = model ? `votre ${model}` : 'votre téléphone';
   const Votre = model ? `Votre ${model}` : 'Votre téléphone';
-  const subjectA = prenom ? `${prenom}, comment ça se passe avec ${votre} ?` : `Comment ça se passe avec ${votre} ?`;
-  const preheader = "Deux minutes sur Trustpilot, en bien comme en moins bien. Et s'il y a un souci, on le règle.";
+  const subjectA = prenom ? `${prenom}, comment se passe ${votre} ?` : `Comment se passe ${votre} ?`;
+  const preheader = 'Votre expérience sur Trustpilot en deux minutes. Et notre équipe reste disponible si besoin.';
   const reason = 'Vous recevez ce message car vous avez commandé chez Tel and Cash.';
   const first = o.pickup
-    ? `Vous avez récupéré ${votre} en boutique il y a 10 jours. Vous avez eu le temps de vous faire un avis.`
-    : `${Votre} est parti de la boutique il y a 10 jours. Vous avez eu le temps de vous faire un avis.`;
-  const ask = "Est-ce que vous pouvez le raconter sur Trustpilot ? Ce qui va bien, ce qui va moins bien, tout compte. C'est ce que lisent les gens qui hésitent à acheter chez nous, et c'est comme ça qu'on voit ce qu'on doit corriger.";
-  const help = "Et si quelque chose ne va pas avec le téléphone, répondez à ce mail, même en une ligne. Il est garanti 24 mois : on s'en occupe, en boutique ou à distance.";
-  const once = `Commande ${o.orderNumber}. On ne vous envoie ce message qu'une fois.`;
+    ? `Vous avez retiré ${votre} dans notre boutique d'Angers il y a 10 jours. Nous espérons qu'il vous donne entière satisfaction.`
+    : `${Votre} vous a été expédié il y a 10 jours. Nous espérons qu'il vous donne entière satisfaction.`;
+  const ask = "Pourriez-vous partager votre expérience sur Trustpilot ? Cela prend deux minutes. Chaque avis, positif ou non, aide d'autres clients à choisir et nous aide à améliorer notre service.";
+  const help = "Un souci avec votre téléphone ? Répondez simplement à cet e-mail. Il est couvert par notre garantie de 24 mois et notre équipe s'en occupe, en boutique ou à distance.";
+  const once = `Commande ${o.orderNumber}. Ce message ne vous est envoyé qu'une seule fois.`;
   const body = `
     ${p(esc(prenom ? `Bonjour ${prenom},` : 'Bonjour,'))}
     ${p(esc(first))}
     ${p(esc(ask))}
     ${button(o.reviewUrl, 'Laisser un avis sur Trustpilot')}
     ${p(esc(help))}
-    <p style="margin:24px 0 0">Merci,<br>Édouard<br><span class="muted" style="color:${MUTED}">Tel and Cash, Angers</span></p>
+    <p style="margin:24px 0 0">Merci pour votre confiance,</p>
+    ${SIGN_HTML}
     <p class="muted" style="margin:20px 0 0;font-size:14px;color:${MUTED}">${nb(esc(once))}</p>`;
   const html = layout({ preheader, body, footerReason: reason, unsubscribeUrl: o.unsubscribeUrl });
   const text = `${prenom ? `Bonjour ${prenom},` : 'Bonjour,'}
@@ -201,36 +167,39 @@ Laisser un avis sur Trustpilot : ${o.reviewUrl}
 
 ${help}
 
-Merci,
+Merci pour votre confiance,
 ${SIGN_TEXT}
 
 ${once}${textFooter(reason, o.unsubscribeUrl)}`;
-  return { subjects: [subjectA, 'Alors, ce téléphone ?'], preheader, html, text };
+  return { subjects: [subjectA, 'Votre avis sur votre commande Tel and Cash'], preheader, html, text };
 }
 
-// ─── 4. Newsletter n°1 : un seul sujet, la batterie ──────────────────────────
+// ─── 2. Newsletter n°1 : revendre son téléphone sans laisser ses données ────
+// Sujet n°1 de la recherche du 26/12 (pic de reventes après Noël). Étapes
+// tirées de la procédure officielle Apple (support.apple.com/fr-fr/HT201351)
+// et de l'aide Google Android (réinitialisation, protection contre le vol).
 export function newsletter1Email(o: { siteUrl: string; unsubscribeUrl: string }): Rendered {
-  const shop = utm(`${o.siteUrl}/products`, 'newsletter_1', 'stock');
-  const preheader = "Ce qu'on vérifie avant de vendre un téléphone, et ce que vous pouvez faire chez vous.";
-  const reason = 'Vous recevez ce message car cette adresse est inscrite à la lettre de Tel and Cash.';
-  const intro = "Sur les 60 points qu'on vérifie avant de vendre un téléphone, la batterie est celui que vous sentez tous les jours. Notre règle : 85 % de sa capacité d'origine au minimum. En dessous, on ne le met pas en vente.";
-  const lead = "Une fois chez vous, c'est vous qui décidez combien de temps elle tient :";
-  const tips = [
-    "Ne le laissez pas charger au soleil, sur un radiateur ou sous l'oreiller. La chaleur use une batterie plus vite que les recharges.",
-    'Activez la recharge optimisée (iPhone) ou la protection de la batterie (Android). La nuit, le téléphone attend avant de monter à 100 %.',
-    'Si la vôtre ne tient plus la journée, passez nous la montrer. On vous dit franchement si ça vaut le coup de la changer.',
+  const buyback = utm(`${o.siteUrl}/rachat-telephone-angers`, 'newsletter_1', 'rachat');
+  const preheader = 'Sauvegarde, comptes, effacement : la méthode pour iPhone et Android.';
+  const reason = 'Vous recevez ce message car cette adresse est inscrite à la newsletter de Tel and Cash.';
+  const intro = "Après les fêtes, beaucoup d'anciens téléphones changent de main. Avant de vendre ou de donner le vôtre, quelques minutes suffisent pour qu'il ne reste rien de vos photos, messages et comptes.";
+  const lead = 'Les 5 étapes, dans cet ordre :';
+  const steps = [
+    'Sauvegardez vos données : iCloud ou ordinateur sur iPhone, compte Google sur Android.',
+    "Si une Apple Watch est jumelée, dissociez-la d'abord : elle se sauvegarde au passage.",
+    "Déconnectez vos comptes. Sur iPhone, déconnectez-vous de votre compte Apple, ce qui désactive « Localiser ». Sur Android, retirez votre compte Google : sans cela, le téléphone reste verrouillé pour son prochain propriétaire.",
+    "Effacez tout. iPhone : Réglages, Général, Transférer ou réinitialiser l'iPhone, Effacer contenu et réglages. Android : menu Réinitialisation des Paramètres (l'intitulé varie selon la marque).",
+    'Retirez la carte SIM et, s’il y en a une, la carte mémoire. Si vous utilisez une eSIM, voyez avec votre opérateur avant de l’effacer.',
   ];
-  const bridge = "Et si vous cherchez un téléphone, tous ceux qu'on a en stock partent avec une batterie à 85 % minimum et 24 mois de garantie.";
-  const ps = 'PS : dans la prochaine lettre, comment on estime le vieux téléphone qui dort dans votre tiroir.';
+  const bridge = 'Vous souhaitez le revendre ? Nous rachetons les smartphones dans notre boutique du 10 rue Saint-Étienne, avec une estimation sur place selon le modèle et son état.';
   const body = `
     ${p('Bonjour,')}
     ${p(esc(intro))}
     ${p(esc(lead))}
-    <ol style="margin:0 0 18px;padding-left:22px">${tips.map((t) => `<li style="margin:0 0 10px">${nb(esc(t))}</li>`).join('')}</ol>
+    <ol style="margin:0 0 18px;padding-left:22px">${steps.map((t) => `<li style="margin:0 0 10px">${nb(esc(t))}</li>`).join('')}</ol>
     ${p(esc(bridge))}
-    ${button(shop, 'Voir les téléphones en stock')}
-    ${SIGN_HTML}
-    <p style="margin:24px 0 0">${nb(esc(ps))}</p>`;
+    ${button(buyback, 'Faire estimer mon téléphone')}
+    ${SIGN_HTML}`;
   const html = layout({ preheader, body, footerReason: reason, unsubscribeUrl: o.unsubscribeUrl });
   const text = `Bonjour,
 
@@ -238,14 +207,12 @@ ${intro}
 
 ${lead}
 
-${tips.map((t, i) => `${i + 1}. ${t}`).join('\n')}
+${steps.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 
 ${bridge}
 
-Voir les téléphones en stock : ${shop}
+Faire estimer mon téléphone : ${buyback}
 
-${SIGN_TEXT}
-
-${ps}${textFooter(reason, o.unsubscribeUrl)}`;
-  return { subjects: ['Pourquoi on refuse les batteries sous 85 %', '3 réglages pour que votre batterie dure'], preheader, html, text };
+${SIGN_TEXT}${textFooter(reason, o.unsubscribeUrl)}`;
+  return { subjects: ['Avant de revendre votre téléphone : 5 étapes à ne pas oublier', 'Revendre son téléphone sans y laisser ses données'], preheader, html, text };
 }

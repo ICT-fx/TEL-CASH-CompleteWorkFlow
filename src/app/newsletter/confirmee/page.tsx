@@ -3,7 +3,7 @@ import Link from 'next/link';
 export const dynamic = 'force-dynamic';
 
 const MSG: Record<string, { title: string; body: string; ok: boolean }> = {
-  confirmed: { ok: true, title: "C'est confirmé, bienvenue.", body: "Vous allez recevoir un petit mot de bienvenue. Ensuite, deux e-mails par mois au plus : arrivages, conseils, nouvelles de la boutique." },
+  confirmed: { ok: true, title: 'Inscription confirmée.', body: 'Vous recevrez la newsletter de Tel and Cash, deux e-mails par mois au plus : conseils, arrivages, nouvelles de la boutique.' },
   already: { ok: true, title: 'Vous êtes déjà inscrit.', body: "Ce lien a déjà servi : il n'y a rien d'autre à faire." },
   expired: { ok: false, title: 'Ce lien a expiré.', body: "Il était valable 7 jours. Réinscrivez-vous depuis le site, on vous renverra un lien tout neuf." },
   invalid: { ok: false, title: 'Ce lien ne fonctionne pas.', body: "Il est peut-être incomplet (copié en deux morceaux ?). Vous pouvez vous réinscrire depuis le site." },

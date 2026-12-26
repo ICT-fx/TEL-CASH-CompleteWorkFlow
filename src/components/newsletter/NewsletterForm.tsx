@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 
-// Formulaire newsletter (double opt-in). États : vide, invalide, envoi,
+// Formulaire newsletter (inscription directe, case de consentement non cochée). États : vide, invalide, envoi,
 // succès (identique que l'adresse soit nouvelle ou déjà inscrite : on ne
 // révèle jamais si une adresse existe), trop d'essais, erreur récupérable.
 type State = 'idle' | 'invalid' | 'consent' | 'loading' | 'success' | 'rate_limited' | 'error';
@@ -45,10 +45,9 @@ export function NewsletterForm({ tone = 'dark', source = 'home' }: { tone?: 'dar
   if (state === 'success') {
     return (
       <div role="status" aria-live="polite" className={`rounded-xl p-5 ${dark ? 'bg-white/10 text-white' : 'bg-blue-50 text-[#0B1437]'}`}>
-        <p className="font-bold text-lg">Regardez votre boîte mail.</p>
+        <p className="font-bold text-lg">C&apos;est noté, merci.</p>
         <p className={`mt-1 ${hintCls}`}>
-          Si cette adresse n&apos;est pas déjà inscrite, un e-mail de confirmation vient de partir. Un clic dessus et c&apos;est bon
-          (pensez aux spams ou à l&apos;onglet Promotions).
+          Vous recevrez notre prochaine newsletter à cette adresse. Désinscription en un clic dans chaque e-mail.
         </p>
       </div>
     );
