@@ -7,6 +7,7 @@ import {
 } from './newsletter';
 import { confirmEmail, welcomeEmail } from './templates';
 import { sendEmail } from '@/lib/email';
+import { MARKETING_PAUSED } from './pause';
 
 export type SubscribeOutcome = 'confirm_sent' | 'already_subscribed' | 'throttled' | 'blocked' | 'send_failed';
 
@@ -73,6 +74,7 @@ export async function confirm(db: SupabaseClient, token: string, now = new Date(
   // Réinscription volontaire : on lève l'exclusion « désinscription » (pas les rebonds/plaintes).
   await db.from('email_suppressions').delete().eq('email_normalized', row.email_normalized).eq('reason', 'unsubscribe');
 
+  if (MARKETING_PAUSED) return 'confirmed'; // pause : pas de mail de bienvenue
   const { data: claim } = await db.from('newsletter_subscribers')
     .update({ welcome_sent_at: now.toISOString() }).eq('id', row.id).is('welcome_sent_at', null).select('id');
   if (claim?.length) {
