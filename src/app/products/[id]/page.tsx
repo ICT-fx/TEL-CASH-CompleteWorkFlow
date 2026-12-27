@@ -7,7 +7,7 @@ import { resolveProductImage } from '@/lib/productImage';
 import { isAllowedPhone } from '@/lib/catalogModels';
 import { SHIPPING_FEE_EUR } from '@/lib/shipping';
 import { prettyModelName } from '@/lib/homeModels';
-import { productUrl, suffixFromSlug, uuidRangeFromSuffix, productSlug, UUID_RE } from '@/lib/productUrl';
+import { modelCanonicalPath, productUrl, suffixFromSlug, uuidRangeFromSuffix, productSlug, UUID_RE } from '@/lib/productUrl';
 import { metaDescription } from '@/lib/metaDescription';
 import { findReplacementPath } from '@/lib/retiredProduct';
 import ProductDetailClient from './ProductDetailClient';
@@ -158,7 +158,9 @@ export async function generateMetadata(
     ? `${name} reconditionné et garanti 24 mois, à partir de ${minPrice.toFixed(0)} €. Testé et certifié en France, livraison suivie, retour 14 jours.`
     : `${name} reconditionné et garanti 24 mois. Testé et certifié en France, livraison suivie, retour 14 jours.`;
   const image = absoluteImage(sku, siblings);
-  const canonical = `${BASE_URL}${productUrl(sku)}`;
+  // Une seule URL de référence par modèle (celle du sitemap). Les autres variantes
+  // restent consultables en 200 ; seul le signal envoyé à Google est regroupé.
+  const canonical = `${BASE_URL}${modelCanonicalPath(siblings)}`;
 
   return {
     title: `${name} reconditionné — TEL & CASH Angers`,
