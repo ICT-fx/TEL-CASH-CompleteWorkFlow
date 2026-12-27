@@ -62,6 +62,13 @@ export function productUrl(p: ProductUrlInput): string {
   return `/products/${productSlug(p)}`;
 }
 
+// Chemin de référence d'un MODÈLE = variante au plus petit id (même règle que
+// sitemap.ts et catalogModelLinks.ts). Sert de canonical à toutes ses variantes :
+// leurs fiches ont le même titre, le même H1 et la même description.
+export function modelCanonicalPath(variants: ProductUrlInput[]): string {
+  return productUrl(variants.reduce((min, v) => (v.id < min.id ? v : min)));
+}
+
 // Extrait le suffixe 6-hex d'un segment d'URL (dernier groupe après le dernier '-').
 export function suffixFromSlug(param: string): string | null {
   const seg = (param || '').split('-').pop() || '';
