@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     default: 'iPhone & smartphones reconditionnés à Angers | TEL & CASH',
     template: '%s',
   },
-  description: 'Boutique de smartphones reconditionnés à Angers (10 rue Saint-Étienne) et en ligne : iPhone, Samsung, Xiaomi testés et certifiés en France, garantie 24 mois, retrait gratuit en boutique.',
+  description: 'Boutique à Angers, 10 rue Saint-Étienne : iPhone, Samsung et Xiaomi reconditionnés, garantis 24 mois. Réparation et rachat de téléphones. Retrait gratuit.',
   openGraph: {
     title: 'iPhone & smartphones reconditionnés à Angers | TEL & CASH',
     description: 'Smartphones reconditionnés testés et certifiés en France. Garantie 24 mois, retour 14 jours.',
