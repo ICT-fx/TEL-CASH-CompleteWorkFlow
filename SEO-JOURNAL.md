@@ -322,3 +322,10 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ». Changements du 26/12 sur main (e-mails CRM, texte newsletter) : aucun impact SEO.
 - À arbitrer (texte visible, non modifié) : sur les fiches Xiaomi, le H1 est « 14 5G reconditionné » et le lien de /products « 14 5G », sans la marque. Proposition : ajouter « Xiaomi » aux deux.
 - En attente inchangé : bloc « Autres modèles {marque} » ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-28 (branche claude/tel-cash-seo)
+- [x] Meta description de l'accueil : 186 → 154 caractères (« garantie 24 mois » et « retrait gratuit », placés à la fin, risquaient d'être coupés dans Google) et ajout de « Réparation et rachat de téléphones », services confirmés. Raison : l'accueil est la seule page du site qui sort sur « réparation téléphone » (540 impressions, 6 clics, relevé du 22/12) et sa description n'en parlait pas. Title et texte visible inchangés. À juger fin janvier sur le taux de clic.
+- Vérifié en ligne : le canonical par modèle du 27/12 fonctionne (12 variantes liées depuis l'accueil et les pages Angers testées, toutes désignent la fiche du sitemap).
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun lien interne cassé, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- Constat mesuré : l'adresse de référence d'environ 70 fiches sur 88 n'est liée que par une seule page du sitemap (la liste de /products). Le bloc « Autres modèles {marque} » reste la piste interne la plus utile ; il attend l'accord de Yanis.
+- En attente inchangé : marque « Xiaomi » dans le H1 des fiches ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
