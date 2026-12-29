@@ -329,3 +329,8 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun lien interne cassé, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
 - Constat mesuré : l'adresse de référence d'environ 70 fiches sur 88 n'est liée que par une seule page du sitemap (la liste de /products). Le bloc « Autres modèles {marque} » reste la piste interne la plus utile ; il attend l'accord de Yanis.
 - En attente inchangé : marque « Xiaomi » dans le H1 des fiches ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-29 (branche claude/tel-cash-seo)
+- [x] Flux /google-shopping.xml : les couleurs partaient en anglais (« Black », « Product Red », « Midnight »…) dans le titre et `g:color`, alors que la fiche liée les affiche en français → même traduction que la fiche (`colorLabelFr` ; les 36 couleurs présentes dans le flux y sont toutes). « iPhone SE (2nd / 3rd generation) » → « (2020) / (2022) », comme sur les fiches. Identifiants, prix, liens et disponibilités inchangés.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun lien interne cassé, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- En attente inchangé : bloc « Autres modèles {marque} » et marque « Xiaomi » dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
