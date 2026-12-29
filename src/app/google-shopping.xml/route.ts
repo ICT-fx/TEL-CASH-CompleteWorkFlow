@@ -1,5 +1,7 @@
 import { createAdminClient } from '@/lib/supabase-admin';
 import { isAllowedPhone } from '@/lib/catalogModels';
+import { colorLabelFr } from '@/lib/colors';
+import { prettyModelName } from '@/lib/homeModels';
 import { resolveProductImage } from '@/lib/productImage';
 import { productUrl } from '@/lib/productUrl';
 import { displayGradeLabelFr } from '@/lib/products';
@@ -63,9 +65,11 @@ export async function GET() {
     if (img.startsWith('data:')) continue; // pas de placeholder dans le flux
     const imageUrl = img.startsWith('http') ? img : `${BASE_URL}${img}`;
 
-    const name = `${p.brand} ${p.model}`.trim();
+    // Même nom et même couleur (en français) que sur la fiche liée.
+    const name = `${p.brand} ${prettyModelName(p.model || '')}`.trim();
+    const color = p.color ? colorLabelFr(p.color) : null;
     const grade = displayGradeLabelFr(p.grade);
-    const title = [name, p.storage_capacity, p.color, grade !== 'Inconnu' ? grade : null]
+    const title = [name, p.storage_capacity, color, grade !== 'Inconnu' ? grade : null]
       .filter(Boolean)
       .join(' ');
     const description = `${name} reconditionné, testé et certifié en France, garanti 24 mois.`;
@@ -80,7 +84,7 @@ export async function GET() {
       <g:condition>refurbished</g:condition>
       <g:price>${price.toFixed(2)} EUR</g:price>
       <g:brand>${esc(String(p.brand || ''))}</g:brand>
-      <g:identifier_exists>no</g:identifier_exists>${p.color ? `\n      <g:color>${esc(String(p.color))}</g:color>` : ''}
+      <g:identifier_exists>no</g:identifier_exists>${color ? `\n      <g:color>${esc(color)}</g:color>` : ''}
       <g:shipping>
         <g:country>FR</g:country>
         <g:price>${SHIPPING_FEE_EUR.toFixed(2)} EUR</g:price>
