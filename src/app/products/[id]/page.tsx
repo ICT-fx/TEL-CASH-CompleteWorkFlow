@@ -8,6 +8,7 @@ import { isAllowedPhone } from '@/lib/catalogModels';
 import { SHIPPING_FEE_EUR } from '@/lib/shipping';
 import { prettyModelName } from '@/lib/homeModels';
 import { modelCanonicalPath, productUrl, suffixFromSlug, uuidRangeFromSuffix, productSlug, UUID_RE } from '@/lib/productUrl';
+import { DEFAULT_OG_IMAGES } from '@/lib/seoOg';
 import { metaDescription } from '@/lib/metaDescription';
 import { findReplacementPath } from '@/lib/retiredProduct';
 import ProductDetailClient from './ProductDetailClient';
@@ -136,14 +137,15 @@ export async function generateMetadata(
         siteName: 'TEL & CASH',
         locale: 'fr_FR',
         type: 'website',
-        ...(accImage ? { images: [{ url: accImage, width: 1200, height: 1200, alt: accName }] } : {}),
+        // Accessoire sans photo : image de partage par défaut (la boutique).
+        images: accImage ? [{ url: accImage, width: 1200, height: 1200, alt: accName }] : DEFAULT_OG_IMAGES,
       },
       // Sans ce bloc, Next reprend le twitter:title et l'image de l'accueil.
       twitter: {
         card: 'summary_large_image',
         title: `${accName} — TEL & CASH Angers`,
         description: accDesc,
-        ...(accImage ? { images: [accImage] } : {}),
+        images: accImage ? [accImage] : DEFAULT_OG_IMAGES.map((i) => i.url),
       },
     };
   }
