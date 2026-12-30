@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Mail, Clock, Check, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Mail, Clock, Check, RotateCcw, AlertTriangle, Send, CornerDownRight } from 'lucide-react';
 
 // Boîte « Messages clients » : chaque message du formulaire /contact, gardé en
 // base (migration 045) en plus de l'e-mail envoyé à la boutique. Rien ne se
@@ -17,7 +17,18 @@ interface Msg {
   email_sent: boolean;
   email_error: string | null;
   handled_at: string | null;
+  replies?: Reply[];
 }
+
+interface Reply {
+  id: string;
+  created_at: string;
+  body: string;
+  author_name: string | null;
+}
+
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 type TabKey = 'todo' | 'done';
 
@@ -27,6 +38,12 @@ export default function AdminMessagesPage() {
   const [setupMissing, setSetupMissing] = useState(false);
   const [tab, setTab] = useState<TabKey>('todo');
   const [busy, setBusy] = useState<string | null>(null);
+  // Réponse en cours d'écriture : un seul message à la fois.
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = () =>
     fetch('/api/admin/messages')
@@ -47,6 +64,36 @@ export default function AdminMessagesPage() {
     setBusy(null);
   };
 
+  const openReply = (m: Msg) => {
+    if (replyTo !== m.id) setDraft('');
+    setReplyTo(m.id);
+    setReplyError(null);
+    setNotice(null);
+  };
+
+  const sendReply = async (m: Msg) => {
+    if (!draft.trim()) { setReplyError('Écrivez votre réponse avant de l’envoyer.'); return; }
+    setSending(true);
+    setReplyError(null);
+    try {
+      const r = await fetch(`/api/admin/messages/${m.id}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: draft }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setReplyError(d.error || 'Envoi impossible, réessayez.'); return; }
+      setReplyTo(null);
+      setDraft('');
+      setNotice(`Réponse envoyée à ${m.name} (${m.email}). Le message est rangé dans « Traités ».`);
+      await load();
+    } catch {
+      setReplyError('Connexion perdue, la réponse n’est pas partie. Réessayez.');
+    } finally {
+      setSending(false);
+    }
+  };
+
   const todo = msgs.filter((m) => !m.handled_at);
   const done = msgs.filter((m) => m.handled_at);
   const shown = tab === 'todo' ? todo : done;
@@ -61,6 +108,12 @@ export default function AdminMessagesPage() {
       {setupMissing && (
         <div className="admin-ui-card" style={{ padding: 14, marginBottom: 14, background: '#FFFAEB', color: '#7A5A0B', fontSize: 14 }}>
           La boîte n’est pas encore activée (migration 045 à appliquer dans Supabase). En attendant, les messages arrivent uniquement par e-mail.
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="admin-ui-card" style={{ padding: 14, marginBottom: 14, background: '#ECFDF3', color: '#166534', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Check className="w-4 h-4" /> {notice}
         </div>
       )}
 
@@ -82,7 +135,8 @@ export default function AdminMessagesPage() {
       ) : (
         <div style={{ display: 'grid', gap: 12 }}>
           {shown.map((m) => {
-            const subject = encodeURIComponent(`Re: votre message à Tel and Cash${m.order_ref ? ` (commande ${m.order_ref})` : ''}`);
+            const replies = m.replies || [];
+            const composing = replyTo === m.id;
             return (
               <article key={m.id} className="admin-ui-card" style={{ padding: '16px 18px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -101,12 +155,56 @@ export default function AdminMessagesPage() {
                   )}
                   <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.75rem', color: '#94a3b8' }}>
                     <Clock className="w-3 h-3" />
-                    {new Date(m.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                    {fmtDate(m.created_at)}
                   </span>
                 </div>
                 <p style={{ margin: '10px 0 0', whiteSpace: 'pre-wrap', fontSize: '0.95rem', lineHeight: 1.55, color: '#1e293b' }}>{m.message}</p>
-                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                  <a className="admin-btn admin-btn-primary admin-btn-sm" href={`mailto:${m.email}?subject=${subject}`}>Répondre</a>
+                {replies.map((r) => (
+                  <div key={r.id} style={{ marginTop: 12, marginLeft: 18, padding: '10px 14px', borderLeft: '3px solid #2F6BFF', background: '#F7F9FF', borderRadius: '0 10px 10px 0' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: '#64748b' }}>
+                      <CornerDownRight className="w-3 h-3" />
+                      <strong style={{ color: '#1e3a8a' }}>Réponse{r.author_name ? ` de ${r.author_name}` : ''}</strong>
+                      <span>· envoyée par e-mail le {fmtDate(r.created_at)}</span>
+                    </div>
+                    <p style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap', fontSize: '0.92rem', lineHeight: 1.5, color: '#1e293b' }}>{r.body}</p>
+                  </div>
+                ))}
+                {composing && (
+                  <div style={{ marginTop: 12 }}>
+                    <label htmlFor={`reply-${m.id}`} style={{ display: 'block', fontSize: '0.8rem', color: '#475569', marginBottom: 6 }}>
+                      Votre réponse à {m.name} — elle part par e-mail à {m.email}
+                    </label>
+                    <textarea
+                      id={`reply-${m.id}`}
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      rows={6}
+                      autoFocus
+                      disabled={sending}
+                      placeholder="Bonjour, merci pour votre message…"
+                      style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 10, fontSize: '0.95rem', lineHeight: 1.5, fontFamily: 'inherit', resize: 'vertical' }}
+                    />
+                    {replyError && (
+                      <p role="alert" style={{ margin: '6px 0 0', fontSize: '0.85rem', color: '#b91c1c' }}>{replyError}</p>
+                    )}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                  {composing ? (
+                    <>
+                      <button type="button" className="admin-btn admin-btn-primary admin-btn-sm" disabled={sending} onClick={() => sendReply(m)}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Send className="w-4 h-4" /> {sending ? 'Envoi…' : 'Envoyer la réponse'}
+                      </button>
+                      <button type="button" className="admin-btn admin-btn-outline admin-btn-sm" disabled={sending} onClick={() => { setReplyTo(null); setReplyError(null); }}>
+                        Annuler
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="admin-btn admin-btn-primary admin-btn-sm" onClick={() => openReply(m)}>
+                      {replies.length ? 'Répondre à nouveau' : 'Répondre'}
+                    </button>
+                  )}
                   <button type="button" className="admin-btn admin-btn-outline admin-btn-sm" disabled={busy === m.id} onClick={() => toggle(m)}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     {m.handled_at ? <><RotateCcw className="w-4 h-4" /> Remettre à traiter</> : <><Check className="w-4 h-4" /> Marquer comme traité</>}

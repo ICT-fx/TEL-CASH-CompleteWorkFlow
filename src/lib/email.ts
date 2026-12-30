@@ -742,7 +742,50 @@ export async function sendContactMessageEmail(opts: {
       <p style="margin:0 0 6px"><b>Email :</b> <a href="mailto:${email}">${email}</a></p>
       ${order ? `<p style="margin:0 0 6px"><b>N° de commande :</b> ${order}</p>` : ''}
       <div style="margin-top:14px;padding:14px;background:#F6F2E9;border-radius:8px;font-size:15px;line-height:1.5">${message}</div>
-      <p style="margin-top:16px;font-size:12px;color:#5A6172">Pour répondre, écrivez à l'adresse ci-dessus.</p>
+      <p style="margin-top:16px;font-size:12px;color:#5A6172">Pour répondre : bouton « Répondre » dans le back-office (Messages clients), ou répondez directement à cet e-mail.</p>
     </div>`;
   return sendEmail(merchantEmail(), subject, html, { replyTo: opts.email, bcc: merchantCopyAddresses() });
+}
+
+// Réponse de la boutique à un message /contact, écrite dans /admin/messages.
+// Le client peut répondre à cet e-mail : sa réponse arrive dans la boîte de
+// la boutique (replyTo = merchantEmail). Le message d'origine est rappelé.
+export async function sendContactReplyEmail(opts: {
+  to: string;
+  customerName?: string | null;
+  subject: string;
+  reply: string;
+  originalMessage: string;
+  originalDate: string;
+}): Promise<EmailResult> {
+  const name = escapeHtml((opts.customerName || '').trim());
+  const reply = escapeHtml(opts.reply).replace(/\n/g, '<br>');
+  const original = escapeHtml(opts.originalMessage).replace(/\n/g, '<br>');
+  const date = new Date(opts.originalDate).toLocaleDateString('fr-FR', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris',
+  });
+  const html = `
+  <div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#0B1437">
+    <div style="background:#0B1437;padding:24px;border-radius:16px 16px 0 0;text-align:center">
+      <span style="color:#fff;font-size:22px;font-weight:800;letter-spacing:-.5px">TEL <span style="color:#2F6BFF">&amp;</span> CASH</span>
+    </div>
+    <div style="border:1px solid #eef;border-top:0;padding:28px;border-radius:0 0 16px 16px">
+      <p style="margin:0 0 14px;font-size:15px">Bonjour${name ? ` ${name}` : ''},</p>
+      <div style="font-size:15px;line-height:1.6;color:#0B1437">${reply}</div>
+      <p style="margin:22px 0 0;font-size:14px;color:#5A6172">L'équipe TEL &amp; CASH</p>
+      <div style="background:#F7F9FF;border:1px solid #E7EAF1;border-radius:12px;padding:14px 16px;margin:24px 0 0">
+        <p style="margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#6B7A99;font-weight:700">Votre message du ${date}</p>
+        <p style="margin:0;font-size:13px;color:#5A6172;line-height:1.55">${original}</p>
+      </div>
+      <p style="color:#9AA3B2;font-size:12px;line-height:1.6;margin-top:18px">
+        Pour nous répondre, répondez simplement à cet e-mail.
+      </p>
+    </div>
+  </div>`;
+  const text = `Bonjour${opts.customerName ? ` ${opts.customerName.trim()}` : ''},\n\n${opts.reply}\n\nL'équipe TEL & CASH\n\n--- Votre message du ${date} ---\n${opts.originalMessage}\n\nPour nous répondre, répondez simplement à cet e-mail.`;
+  return sendEmail(opts.to, opts.subject, html, {
+    replyTo: merchantEmail(),
+    bcc: merchantCopyAddresses(),
+    text,
+  });
 }
