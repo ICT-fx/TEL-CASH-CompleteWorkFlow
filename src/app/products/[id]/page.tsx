@@ -204,11 +204,14 @@ export default async function ProductDetailPage(
     const accImage = absoluteImage(data.sku, data.siblings);
     const accName = `${data.sku.brand || 'd-power'} ${data.sku.model || ''}`.trim();
     const accPrice = Number(data.sku.price);
+    // Texte de la fiche (déjà affiché à l'écran), sans rien inventer s'il est vide.
+    const accText = String((data.sku as { condition_description?: string | null }).condition_description || '').trim();
     const accLd = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: data.sku.model || accName,
       sku: String(data.sku.id),
+      ...(accText ? { description: accText } : {}),
       brand: { '@type': 'Brand', name: data.sku.brand || 'd-power' },
       ...(accImage ? { image: [accImage] } : {}),
       ...(Number.isFinite(accPrice) && accPrice > 0
@@ -235,7 +238,7 @@ export default async function ProductDetailPage(
     };
     return (
       <>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(accLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(accLd).replace(/</g, '\\u003c') }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(accBreadcrumbLd) }} />
         <AccessoryDetailClient sku={data.sku} />
       </>
