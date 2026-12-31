@@ -341,3 +341,10 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun lien interne cassé, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
 - Constat (texte visible, non modifié) : le H1 des deux fiches iPhone SE affiche encore « (2nd generation) » / « (3rd generation) », alors que le title dit « (2020) » / « (2022) ».
 - En attente inchangé : bloc « Autres modèles {marque} » et marque « Xiaomi » dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-31 (branche claude/tel-cash-seo)
+- [x] Données structurées des 2 fiches iPhone SE : le nom du produit et le fil d'Ariane disaient encore « (2nd generation) » / « (3rd generation) » alors que le title dit « (2020) » / « (2022) » → même nom partout. Texte visible (H1) non modifié.
+- [x] Données structurées des accessoires : aucune n'avait de `description` (constaté en ligne) → ajout du texte déjà affiché sur la fiche ; rien si la fiche n'en a pas.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ». Le changement du 30/12 sur main (réponse aux messages dans l'admin) n'a aucun impact SEO.
+- Méthode : 6 requêtes en parallèle déclenchent la protection anti-robots de Vercel (48 pages en 403 pour la routine). Contrôler page par page, environ 1 requête par seconde ; ces 403 ne sont pas une panne du site.
+- En attente inchangé : bloc « Autres modèles {marque} », marque « Xiaomi » et années des iPhone SE dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W, photo du chargeur 25W Lightning) ; **demain 01/01/2027 : revérifier dans Search Console si /reparation-telephone-angers est indexée** (pas d'accès depuis la routine).
