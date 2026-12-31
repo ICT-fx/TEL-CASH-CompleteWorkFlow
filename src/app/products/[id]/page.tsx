@@ -249,7 +249,8 @@ export default async function ProductDetailPage(
   if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
 
   const { sku, siblings } = data;
-  const name = `${sku.brand} ${sku.model}`.trim();
+  // Même nom que le title (« iPhone SE (2020) », pas « (2nd generation) »).
+  const name = `${sku.brand} ${prettyModelName(sku.model || '')}`.trim();
   const matrix = buildVariantMatrix(siblings);
   // Sell-to-order : les offres SEO comptent toute variante priée, indépendamment du stock.
   const purchasable = matrix.variants.filter((v) => v.price > 0);
