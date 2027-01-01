@@ -1,3 +1,4 @@
+import { CONTENT_UPDATED, frenchDate } from '@/lib/contentDates';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { pageSocial } from '@/lib/seoOg';
@@ -25,7 +26,8 @@ const PATH = '/magasin-telephone-angers';
 const TITLE = 'Magasin de téléphone à Angers — TEL & CASH, rue Saint-Étienne';
 const DESCRIPTION =
   'Magasin de téléphones à Angers centre, 10 rue Saint-Étienne : smartphones reconditionnés garantis 24 mois, accessoires, réparation et rachat.';
-const UPDATED = '7 décembre 2026';
+const UPDATED_ISO = CONTENT_UPDATED['/magasin-telephone-angers'];
+const UPDATED = frenchDate(UPDATED_ISO);
 
 export const revalidate = 3600;
 
@@ -60,7 +62,7 @@ const jsonLd = localPageJsonLd({
   title: TITLE,
   description: DESCRIPTION,
   breadcrumb: 'Magasin de téléphone à Angers',
-  dateModified: '2026-12-07',
+  dateModified: UPDATED_ISO,
   faq: FAQ,
 });
 

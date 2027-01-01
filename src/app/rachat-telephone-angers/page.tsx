@@ -1,3 +1,4 @@
+import { CONTENT_UPDATED, frenchDate } from '@/lib/contentDates';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { pageSocial } from '@/lib/seoOg';
@@ -22,7 +23,8 @@ const PATH = '/rachat-telephone-angers';
 const TITLE = 'Rachat de téléphone à Angers — estimation en boutique | TEL & CASH';
 const DESCRIPTION =
   'Vendez votre téléphone à Angers : TEL & CASH rachète iPhone et smartphones au 10 rue Saint-Étienne. Estimation sur place, sans engagement.';
-const UPDATED = '7 décembre 2026';
+const UPDATED_ISO = CONTENT_UPDATED['/rachat-telephone-angers'];
+const UPDATED = frenchDate(UPDATED_ISO);
 
 export const metadata: Metadata = {
   alternates: { canonical: PATH },
@@ -61,7 +63,7 @@ const jsonLd = localPageJsonLd({
   title: TITLE,
   description: DESCRIPTION,
   breadcrumb: 'Rachat de téléphone à Angers',
-  dateModified: '2026-12-07',
+  dateModified: UPDATED_ISO,
   faq: FAQ,
   extra: [
     serviceLd(

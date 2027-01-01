@@ -1,3 +1,4 @@
+import { CONTENT_UPDATED, frenchDate } from '@/lib/contentDates';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { pageSocial } from '@/lib/seoOg';
@@ -19,7 +20,8 @@ const PATH = '/iphone-reconditionne-angers';
 const TITLE = 'iPhone reconditionné à Angers — boutique TEL & CASH';
 const DESCRIPTION =
   'Acheter un iPhone reconditionné à Angers : boutique au 10 rue Saint-Étienne, retrait gratuit, grades A/B/C, garantie 24 mois. Ou commandez en ligne.';
-const UPDATED = '7 décembre 2026';
+const UPDATED_ISO = CONTENT_UPDATED['/iphone-reconditionne-angers'];
+const UPDATED = frenchDate(UPDATED_ISO);
 
 // ISR : liste des modèles et prix « dès » lus en base, régénérés toutes les heures.
 export const revalidate = 3600;
@@ -87,7 +89,7 @@ function buildJsonLd(FAQ: { q: string; a: string }[], iphones: HomeModel[]) {
       url: `${BASE_URL}${PATH}`,
       name: TITLE,
       description: DESCRIPTION,
-      dateModified: '2026-12-07',
+      dateModified: UPDATED_ISO,
       inLanguage: 'fr-FR',
       about: { '@id': `${BASE_URL}/#store` },
     },
