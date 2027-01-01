@@ -133,16 +133,22 @@ export function reviewRequestEmail(o: {
   unsubscribeUrl: string;
   /** Retrait en boutique : base = jour du retrait, pas de colis. */
   pickup?: boolean;
+  /** Campagne unique de janvier vers les commandes passées : vœux, puis demande d'avis. */
+  past?: boolean;
 }): Rendered {
   const prenom = firstName(o.customerName);
   const model = (o.productName || '').trim();
   const votre = model ? `votre ${model}` : 'votre téléphone';
   const Votre = model ? `Votre ${model}` : 'Votre téléphone';
-  const subjectA = prenom ? `${prenom}, comment se passe ${votre} ?` : `Comment se passe ${votre} ?`;
+  const subjectA = o.past
+    ? `Bonne année${prenom ? ` ${prenom}` : ''} ! Comment se passe ${votre} ?`
+    : prenom ? `${prenom}, comment se passe ${votre} ?` : `Comment se passe ${votre} ?`;
   const preheader = 'Votre avis sur Trustpilot en deux minutes, et notre équipe reste là si besoin.';
   const reason = 'Vous recevez ce message car vous avez commandé chez Tel and Cash.';
   // Pas de durée dans le texte (demande de Yanis du 26/12) : l'envoi reste à J+10.
-  const first = o.pickup
+  const first = o.past
+    ? `Toute l'équipe de Tel and Cash vous souhaite une très belle année. Il y a quelque temps, vous avez choisi ${votre} chez nous, et nous espérons sincèrement qu'il vous plaît toujours.`
+    : o.pickup
     ? `Vous avez récupéré ${votre} dans notre boutique d'Angers. Avez-vous eu le temps de vous faire un avis ? Nous espérons sincèrement qu'il vous plaît.`
     : `${Votre} est bien parti de notre boutique d'Angers. Avez-vous eu le temps de vous faire un avis ? Nous espérons sincèrement qu'il vous plaît.`;
   const ask = "Si vous avez deux minutes, votre retour sur Trustpilot nous aiderait beaucoup. Ce qui vous a plu comme ce qui peut être amélioré : chaque avis aide d'autres clients à choisir, et nous aide à faire encore mieux.";

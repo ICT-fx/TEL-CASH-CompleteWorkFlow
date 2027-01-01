@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { orderCustomerEmail, orderCustomerName } from '@/lib/orderCustomer';
 import { REVIEW_KIND, REVIEW_LAST_DAY, type SkipReason } from './reviewRequest';
 import type { CandidateRow, QueueRow, ReviewStore } from './reviewQueue';
+import type { CampaignRow } from './reviewCampaign';
 
 export interface CandidateWithDetails extends CandidateRow {
   orderNumber: string;
@@ -22,6 +23,7 @@ function d(v: unknown): Date | null {
 
 export function createReviewStore(db: SupabaseClient): ReviewStore & {
   details(orderId: string): Promise<CandidateWithDetails | null>;
+  listPast(): Promise<(CandidateWithDetails & CampaignRow)[]>;
 } {
   async function hydrate(rows: any[]): Promise<CandidateWithDetails[]> {
     if (!rows.length) return [];
@@ -84,6 +86,20 @@ export function createReviewStore(db: SupabaseClient): ReviewStore & {
       const seen = new Set<string>();
       const rows = [...(home.data || []), ...(pickup.data || [])].filter((r: any) => !seen.has(r.id) && seen.add(r.id));
       return hydrate(rows);
+    },
+    // Campagne unique : toutes les commandes payées (triées ensuite par reviewCampaign).
+    async listPast() {
+      const { data, error } = await db.from('orders')
+        .select(`${ORDER_SELECT}, created_at, shipping_confirmed_at`)
+        .in('status', ['shipped', 'delivered']).order('created_at', { ascending: false }).limit(1000);
+      if (error) throw new Error(`lecture commandes : ${error.message}`);
+      const raw = (data || []) as any[];
+      const rows = await hydrate(raw);
+      return rows.map((r, i) => ({
+        ...r,
+        orderedAt: new Date(raw[i].created_at),
+        handedAt: r.deliveryMethod === 'pickup' ? r.pickedUpAt : r.shippedAt ?? d(raw[i].shipping_confirmed_at),
+      }));
     },
     recheck: one,
     details: one,
