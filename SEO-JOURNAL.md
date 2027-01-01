@@ -354,3 +354,6 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - Contrôle en ligne : 105 URL du sitemap en 200 ; 6 pages ont d'abord répondu « Vercel Security Checkpoint » (403) à 1 requête par seconde, puis 200 à 3 s d'intervalle (cadence à préférer). Titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
 - Échéance du 01/01 : l'indexation de /reparation-telephone-angers n'a PAS pu être vérifiée (pas d'accès Search Console depuis la routine) → à regarder par Yanis.
 - En attente inchangé : bloc « Autres modèles {marque} », marque « Xiaomi » et années des iPhone SE dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W, photo du chargeur 25W Lightning).
+
+## Complément 2027-01-01 (session de Yanis, mail Search Console du jour « Fiches de marchand »)
+- [x] Données structurées des accessoires : `hasMerchantReturnPolicy`, `shippingDetails` et `priceValidUntil` manquaient dans `offers` (les téléphones les avaient déjà) → mêmes valeurs que les téléphones : retour 14 jours, livraison 9,90 € en 5 à 10 jours ouvrés. Troisième point du mail (`description`) : déjà ajouté le 31/12. À contrôler dans Search Console > Fiches de marchand d'ici 1 à 2 semaines.

@@ -198,6 +198,32 @@ export default async function ProductDetailPage(
   // ne correspond plus — redirige en 308 permanent vers le slug canonique.
   const canonicalPath = productUrl(data.sku);
 
+  // Éléments d'offre communs : retour (14 j en ligne, /retours), validité du prix
+  // (revalidate = 5 min, on déclare 30 jours glissants) et livraison à domicile
+  // (frais = SHIPPING_FEE_EUR, délai = 5 à 10 jours ouvrés, France).
+  const priceValidUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const offerExtras = {
+    priceValidUntil,
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'FR',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 14,
+      returnMethod: 'https://schema.org/ReturnByMail',
+      returnFees: 'https://schema.org/ReturnShippingFees',
+      merchantReturnLink: `${BASE_URL}/retours`,
+    },
+    shippingDetails: {
+      '@type': 'OfferShippingDetails',
+      shippingRate: { '@type': 'MonetaryAmount', value: SHIPPING_FEE_EUR, currency: 'EUR' },
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'FR' },
+      deliveryTime: {
+        '@type': 'ShippingDeliveryTime',
+        transitTime: { '@type': 'QuantitativeValue', minValue: 5, maxValue: 10, unitCode: 'DAY' },
+      },
+    },
+  };
+
   // Accessoire : fiche simple dédiée (pas de grade/couleur/stockage/variantes).
   if (isAccessory(data.sku)) {
     if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
@@ -223,6 +249,7 @@ export default async function ProductDetailPage(
               availability: 'https://schema.org/InStock',
               url: `${BASE_URL}${canonicalPath}`,
               seller: { '@id': `${BASE_URL}/#store` },
+              ...offerExtras,
             },
           }
         : {}),
@@ -259,32 +286,6 @@ export default async function ProductDetailPage(
   const purchasable = matrix.variants.filter((v) => v.price > 0);
   const prices = purchasable.map((v) => v.price);
   const image = absoluteImage(sku, siblings);
-
-  // Éléments d'offre communs : retour (14 j en ligne, /retours), validité du prix
-  // (revalidate = 5 min, on déclare 30 jours glissants) et livraison à domicile
-  // (frais = SHIPPING_FEE_EUR, délai = 5 à 10 jours ouvrés, France).
-  const priceValidUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-  const offerExtras = {
-    priceValidUntil,
-    hasMerchantReturnPolicy: {
-      '@type': 'MerchantReturnPolicy',
-      applicableCountry: 'FR',
-      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-      merchantReturnDays: 14,
-      returnMethod: 'https://schema.org/ReturnByMail',
-      returnFees: 'https://schema.org/ReturnShippingFees',
-      merchantReturnLink: `${BASE_URL}/retours`,
-    },
-    shippingDetails: {
-      '@type': 'OfferShippingDetails',
-      shippingRate: { '@type': 'MonetaryAmount', value: SHIPPING_FEE_EUR, currency: 'EUR' },
-      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'FR' },
-      deliveryTime: {
-        '@type': 'ShippingDeliveryTime',
-        transitTime: { '@type': 'QuantitativeValue', minValue: 5, maxValue: 10, unitCode: 'DAY' },
-      },
-    },
-  };
 
   // JSON-LD Product + Offer. PAS d'AggregateRating : les avis affichés sont
   // des exemples (démo) — en publier le score serait pénalisé par Google.
