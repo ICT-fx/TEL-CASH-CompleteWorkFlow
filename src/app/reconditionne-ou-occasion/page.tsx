@@ -1,5 +1,7 @@
+import { CONTENT_UPDATED, frenchDate } from '@/lib/contentDates';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ServiceLinks } from '@/components/local/ServiceLinks';
 import { pageSocial } from '@/lib/seoOg';
 import { CLIENT_GRADES } from '@/lib/grades';
 
@@ -8,7 +10,8 @@ const PATH = '/reconditionne-ou-occasion';
 const TITLE = 'Smartphone reconditionné ou d’occasion : les différences — TEL & CASH Angers';
 const DESCRIPTION =
   'Reconditionné ou occasion ? Diagnostic, 60 points de contrôle, batterie minimum par grade et garantie 24 mois : ce qui change chez TEL & CASH, à Angers.';
-const UPDATED = '15 octobre 2026';
+const UPDATED_ISO = CONTENT_UPDATED['/reconditionne-ou-occasion'];
+const UPDATED = frenchDate(UPDATED_ISO);
 
 export const metadata: Metadata = {
   alternates: { canonical: PATH },
@@ -49,7 +52,7 @@ const jsonLd = {
       url: `${BASE_URL}${PATH}`,
       name: TITLE,
       description: DESCRIPTION,
-      dateModified: '2026-10-15',
+      dateModified: UPDATED_ISO,
       inLanguage: 'fr-FR',
       about: { '@id': `${BASE_URL}/#store` },
     },
@@ -127,7 +130,7 @@ export default function ReconditionneOuOccasionPage() {
           ))}
         </div>
 
-        <p className="mb-2">
+        <p className="mb-6">
           <Link href="/reconditionnement" className={link}>Le reconditionnement en détail</Link>
           {' · '}
           <Link href="/engagements" className={link}>Nos engagements</Link>
@@ -136,6 +139,7 @@ export default function ReconditionneOuOccasionPage() {
           {' · '}
           <Link href="/products" className={link}>Voir le catalogue</Link>
         </p>
+        <ServiceLinks current="/reconditionne-ou-occasion" />
         <p className="text-sm text-slate-400">Dernière mise à jour : {UPDATED}</p>
       </article>
     </main>

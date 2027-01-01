@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Mail } from 'lucide-react';
 import { HOME_FAQ } from '@/lib/faq';
 import { NewsletterForm } from '@/components/newsletter/NewsletterForm';
+import { MARKETING_PAUSED } from '@/lib/crm/pause';
 
 export function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -15,9 +16,10 @@ export function FAQ() {
   return (
     <section id="faq" className="py-24 bg-white text-[#0A0F1E] overflow-hidden">
       <div className="container mx-auto px-4 max-w-7xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
+        <div className={MARKETING_PAUSED ? 'max-w-3xl mx-auto' : 'grid grid-cols-1 lg:grid-cols-2 gap-16 items-start'}>
 
-          {/* Newsletter */}
+          {/* Newsletter (en pause, voir lib/crm/pause.ts) */}
+          {!MARKETING_PAUSED && (
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -48,6 +50,7 @@ export function FAQ() {
               <NewsletterForm tone="dark" source="home_faq" />
             </div>
           </motion.div>
+          )}
 
           {/* Accordion FAQ */}
           <motion.div

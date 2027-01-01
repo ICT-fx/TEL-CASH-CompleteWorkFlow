@@ -3,7 +3,7 @@ import { createHmac } from 'crypto';
 import { verifySvix, suppressionFor } from './webhook';
 import { classify, summarize, toIso } from './emailHealth';
 import { signEmailToken, verifyEmailToken, normalizeEmail, listUnsubscribeHeaders } from './newsletter';
-import { reviewRequestEmail, confirmEmail, welcomeEmail, newsletter1Email, utm } from './templates';
+import { reviewRequestEmail, newsletter1Email, utm } from './templates';
 
 const SECRET = 'whsec_' + Buffer.from('cle-de-test-32-octets-0123456789').toString('base64');
 function sign(id: string, ts: number, body: string) {
@@ -107,11 +107,12 @@ describe('contenus', () => {
   });
   it('retrait en boutique : texte adapté, pas de colis', () => {
     const m = reviewRequestEmail({ customerName: 'Léa', productName: 'iPhone 12', orderNumber: 'n°1', reviewUrl: 'https://fr.trustpilot.com/evaluate/telandcash.fr', unsubscribeUrl: 'https://y', pickup: true });
-    expect(m.html).toContain('vous repartiez de la boutique avec votre iPhone 12');
-    expect(m.html + m.text).not.toMatch(/emballé|partait de notre atelier/);
+    expect(m.html).toContain('Vous avez récupéré votre iPhone 12 dans notre boutique');
+    expect(m.html + m.text + r.html + r.text).not.toMatch(/10 jours|il y a \d/);
+    expect(m.html + m.text).not.toMatch(/est bien parti/);
   });
   it('aucun e-mail ne promet de réduction ni de code', () => {
-    const all = [r, confirmEmail({ confirmUrl: 'https://x' }), welcomeEmail({ siteUrl: 'https://www.telandcash.fr', unsubscribeUrl: 'https://y' }), newsletter1Email({ siteUrl: 'https://www.telandcash.fr', unsubscribeUrl: 'https://y' })];
+    const all = [r, newsletter1Email({ siteUrl: 'https://www.telandcash.fr', unsubscribeUrl: 'https://y' })];
     for (const m of all) {
       expect(m.html + m.text).not.toMatch(/-\s?10\s?€|code promo|réduction/i);
       expect(m.subjects).toHaveLength(2);
@@ -119,9 +120,15 @@ describe('contenus', () => {
       expect(m.text.length).toBeGreaterThan(50);
     }
   });
+  it('voix d’enseigne : signé par l’équipe, jamais à la première personne', () => {
+    for (const m of [r, newsletter1Email({ siteUrl: 'https://www.telandcash.fr', unsubscribeUrl: 'https://y' })]) {
+      expect(m.html + m.text).toContain("L'équipe Tel and Cash");
+      expect(m.html + m.text).not.toMatch(/Édouard|\bje\b|\bj'|\bmoi\b/i);
+    }
+  });
   it('pas de filtrage des avis : le lien d’avis est donné à tous, avant l’offre d’aide', () => {
     expect(r.html.indexOf('trustpilot')).toBeGreaterThan(-1);
-    expect(r.html.indexOf('trustpilot')).toBeLessThan(r.html.indexOf('02 85 35 95 32'));
+    expect(r.html.indexOf('trustpilot')).toBeLessThan(r.html.indexOf('répondez simplement'));
   });
   it('UTM sans donnée personnelle, seulement sur nos liens', () => {
     const u = utm('https://www.telandcash.fr/products?x=1', 'review_j10');

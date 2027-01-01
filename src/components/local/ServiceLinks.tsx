@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
-// Maillage entre les pages de la boutique d'Angers (hub-and-spoke).
+// Maillage entre les pages de la boutique d'Angers (hub-and-spoke), repris sous
+// le catalogue et les guides.
 const LINKS = [
   { href: '/magasin-telephone-angers', label: 'La boutique à Angers' },
   { href: '/telephone-reconditionne-angers', label: 'Téléphones reconditionnés' },
@@ -21,11 +22,11 @@ export function ServiceLinks({ current }: { current: string }) {
             </Link>
           </li>
         ))}
-        <li>
+        {current !== '/products' && <li>
           <Link href="/products" className="inline-flex items-center min-h-[40px] px-4 rounded-full border border-slate-200 text-sm font-semibold text-[#0A0F1E] hover:border-[#9FB0CF]">
             Tout le catalogue
           </Link>
-        </li>
+        </li>}
       </ul>
     </nav>
   );

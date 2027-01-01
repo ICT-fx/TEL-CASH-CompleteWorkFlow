@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import CatalogClient from './CatalogClient';
 import Link from 'next/link';
+import { ServiceLinks } from '@/components/local/ServiceLinks';
 import { pageSocial } from '@/lib/seoOg';
 import { getCatalogModelLinks } from '@/lib/catalogModelLinks';
 
@@ -43,6 +44,9 @@ export default async function CatalogPage() {
           </ul>
         </nav>
       )}
+      <div className="mx-auto max-w-6xl px-4 pb-10">
+        <ServiceLinks current="/products" />
+      </div>
     </>
   );
 }

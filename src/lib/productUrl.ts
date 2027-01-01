@@ -62,10 +62,31 @@ export function productUrl(p: ProductUrlInput): string {
   return `/products/${productSlug(p)}`;
 }
 
+// Chemin de référence d'un MODÈLE = variante au plus petit id (même règle que
+// sitemap.ts et catalogModelLinks.ts). Sert de canonical à toutes ses variantes :
+// leurs fiches ont le même titre, le même H1 et la même description.
+export function modelCanonicalPath(variants: ProductUrlInput[]): string {
+  return productUrl(variants.reduce((min, v) => (v.id < min.id ? v : min)));
+}
+
 // Extrait le suffixe 6-hex d'un segment d'URL (dernier groupe après le dernier '-').
 export function suffixFromSlug(param: string): string | null {
   const seg = (param || '').split('-').pop() || '';
   return /^[0-9a-f]{6}$/i.test(seg) ? seg.toLowerCase() : null;
+}
+
+// Partie « modèle » d'un slug produit : on retire le suffixe 6-hex, puis le jeton
+// de grade, puis le stockage. « iphone-13-128go-etat-correct-00f88d » → « iphone-13 ».
+// null si le segment n'a pas la forme d'un slug produit.
+export function modelKeyFromSlug(param: string): string | null {
+  const suffix = suffixFromSlug(param);
+  if (!suffix) return null;
+  const key = param
+    .toLowerCase()
+    .slice(0, -(suffix.length + 1))
+    .replace(/-(comme-neuf|tres-bon-etat|etat-correct)$/, '')
+    .replace(/-\d+(go|to)$/, '');
+  return key || null;
 }
 
 // Intervalle d'UUID couvrant tous les ids dont les 6 premiers hex == suffix.

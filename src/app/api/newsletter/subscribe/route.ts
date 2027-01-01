@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { ipHash, normalizeEmail, rateLimited } from '@/lib/crm/newsletter';
 import { subscribe } from '@/lib/crm/subscriptions';
+import { MARKETING_PAUSED } from '@/lib/crm/pause';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
 const GENERIC = { ok: true };
 
 export async function POST(req: Request) {
+  if (MARKETING_PAUSED) return NextResponse.json({ ok: false, error: 'paused' }, { status: 503 });
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'inconnu';
   if (rateLimited(ip)) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 });
@@ -29,8 +31,7 @@ export async function POST(req: Request) {
       ipHash: ipHash(ip),
       source: typeof body?.source === 'string' ? body.source.slice(0, 40) : 'site',
     });
-    // Seul un échec technique d'envoi est remonté (l'utilisateur peut réessayer).
-    if (outcome === 'send_failed') return NextResponse.json({ ok: false, error: 'temporary' }, { status: 503 });
+    void outcome; // détaillé pour les tests ; la réponse ne révèle rien
     return NextResponse.json(GENERIC);
   } catch (e: any) {
     console.error('[newsletter] inscription :', e?.message);

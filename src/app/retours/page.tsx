@@ -1,10 +1,16 @@
 import Link from 'next/link';
 import { ShieldCheck, Clock, Package, CreditCard, AlertTriangle } from 'lucide-react';
+import { pageSocial } from '@/lib/seoOg';
+
+const TITLE = 'Retours & remboursement — TEL & CASH';
+const DESCRIPTION =
+  'Retour sous 14 jours pour les achats en ligne, conditions de remboursement.';
 
 export const metadata = {
   alternates: { canonical: '/retours' },
-  title: 'Retours & remboursement — TEL & CASH',
-  description: 'Retour sous 14 jours pour les achats en ligne, conditions de remboursement.',
+  title: TITLE,
+  description: DESCRIPTION,
+  ...pageSocial('/retours', TITLE, DESCRIPTION),
 };
 
 export default function ReturnsPolicyPage() {

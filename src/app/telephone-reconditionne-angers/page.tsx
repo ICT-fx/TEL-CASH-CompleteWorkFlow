@@ -1,3 +1,4 @@
+import { CONTENT_UPDATED, frenchDate } from '@/lib/contentDates';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { pageSocial } from '@/lib/seoOg';
@@ -21,7 +22,8 @@ const PATH = '/telephone-reconditionne-angers';
 const TITLE = 'Téléphone reconditionné à Angers : iPhone, Samsung, Pixel | TEL & CASH';
 const DESCRIPTION =
   'Téléphones reconditionnés à Angers : iPhone, Samsung Galaxy, Google Pixel, Xiaomi. Boutique 10 rue Saint-Étienne, garantie 24 mois, retrait gratuit.';
-const UPDATED = '7 décembre 2026';
+const UPDATED_ISO = CONTENT_UPDATED['/telephone-reconditionne-angers'];
+const UPDATED = frenchDate(UPDATED_ISO);
 
 export const revalidate = 3600;
 
@@ -92,7 +94,7 @@ export default async function TelephoneReconditionneAngersPage() {
     title: TITLE,
     description: DESCRIPTION,
     breadcrumb: 'Téléphone reconditionné à Angers',
-    dateModified: '2026-12-07',
+    dateModified: UPDATED_ISO,
     faq,
     extra: listed.length ? [modelItemListLd(listed, BASE_URL, 'Téléphones reconditionnés disponibles chez TEL & CASH Angers')] : [],
   });

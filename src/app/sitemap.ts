@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { isAllowedPhone } from '@/lib/catalogModels';
 import { productUrl } from '@/lib/productUrl';
 import { resolveProductImage } from '@/lib/productImage';
+import { CONTENT_UPDATED } from '@/lib/contentDates';
 import type { RawProduct } from '@/lib/productVariants';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://telandcash.fr';
@@ -14,13 +15,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/`, changeFrequency: 'daily', priority: 1 },
     { url: `${BASE_URL}/products`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${BASE_URL}/engagements`, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${BASE_URL}/iphone-reconditionne-angers`, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${BASE_URL}/telephone-reconditionne-angers`, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${BASE_URL}/magasin-telephone-angers`, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/reparation-telephone-angers`, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/rachat-telephone-angers`, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/reconditionne-ou-occasion`, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${BASE_URL}/quel-iphone-reconditionne-choisir`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE_URL}/iphone-reconditionne-angers`, lastModified: CONTENT_UPDATED['/iphone-reconditionne-angers'], changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/telephone-reconditionne-angers`, lastModified: CONTENT_UPDATED['/telephone-reconditionne-angers'], changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/magasin-telephone-angers`, lastModified: CONTENT_UPDATED['/magasin-telephone-angers'], changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/reparation-telephone-angers`, lastModified: CONTENT_UPDATED['/reparation-telephone-angers'], changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/rachat-telephone-angers`, lastModified: CONTENT_UPDATED['/rachat-telephone-angers'], changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/reconditionne-ou-occasion`, lastModified: CONTENT_UPDATED['/reconditionne-ou-occasion'], changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${BASE_URL}/quel-iphone-reconditionne-choisir`, lastModified: CONTENT_UPDATED['/quel-iphone-reconditionne-choisir'], changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE_URL}/reconditionnement`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${BASE_URL}/qui-sommes-nous`, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${BASE_URL}/contact`, changeFrequency: 'monthly', priority: 0.4 },

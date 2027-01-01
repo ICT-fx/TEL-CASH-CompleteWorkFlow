@@ -1,10 +1,15 @@
 import Link from 'next/link';
+import { pageSocial } from '@/lib/seoOg';
+
+const TITLE = 'Mentions légales — TEL & CASH';
+const DESCRIPTION =
+  "Mentions légales du site telandcash.fr : éditeur PC ANGERS (Tel and Cash), directeur de publication, hébergeur, propriété intellectuelle et contact.";
 
 export const metadata = {
   alternates: { canonical: '/mentions' },
-  title: 'Mentions légales — TEL & CASH',
-  description:
-    "Mentions légales du site telandcash.fr : éditeur PC ANGERS (Tel and Cash), directeur de publication, hébergeur, propriété intellectuelle et contact.",
+  title: TITLE,
+  description: DESCRIPTION,
+  ...pageSocial('/mentions', TITLE, DESCRIPTION),
 };
 
 const LAST_UPDATE = '8 juin 2026';

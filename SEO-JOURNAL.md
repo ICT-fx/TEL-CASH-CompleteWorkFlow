@@ -274,3 +274,86 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 - [x] P2.11 : guide /quel-iphone-reconditionne-choisir. Durées iOS : Apple ne publie pas de date de fin, donc aucune durée annoncée ; à la place, compatibilité iOS 27, année de sortie et Apple Intelligence relevées sur apple.com/support.apple.com le 22/12/2026 (src/lib/iphoneGuide.ts, à revérifier à chaque iOS majeur). Prix « dès » = catalogue réel (ISR 1 h). Footer, sitemap, IndexNow, llms.txt.
 - Constat : redirection telandcash.fr → www désormais en 308 (le point « Fantin, 307 » est réglé).
 - En attente : Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus), P1.10 (jetons Search Console/Bing), arbitrages Yanis/Édouard. PR #52 (Next.js) et #65 (CRM) ouvertes, hors périmètre, non touchées.
+
+## Session du 2026-12-22 avec Yanis — données Search Console réelles (à utiliser AVANT de conclure « rien à patcher »)
+- 28 j (22/11→19/12) : 682 clics (+8 %), 11 970 impressions (+16 %), position 6,6 stable ; semaine du 13 au 19/12 : 140 clics (−18 %).
+- **/reparation-telephone-angers : INCONNUE de Google** (inspection d'URL du 22/12, alors qu'elle est en ligne et dans le sitemap). Seul l'accueil sort sur « réparation téléphone » (540 impressions, 6 clics sur les 3 requêtes principales). Indexation demandée le 22/12 dans Search Console. Si elle est toujours inconnue dans 10 jours : proposer à Yanis un lien visible vers elle dans le corps de l'accueil.
+- [x] /iphone-reconditionne-angers : titre et description avec le prix « dès » du jour (774 impressions, 0,6 % de clics ; Google classe surtout l'accueil sur cette requête). Ne pas retoucher avant fin janvier.
+- Pistes suivantes, par impact : liens internes vers /reparation et /rachat (4e sur google.fr) depuis les pages qui ont du trafic ; /products (1 123 impressions, position 11,3) ; 467 URL en 404 (rediriger seulement celles qui ont un équivalent proche).
+- Next.js est passé en 15.5.31 (Fantin, 22/12) ; PR #65 fusionnée. P1.10 : Search Console et Bing Webmaster sont validés.
+
+
+## Run 2026-12-23 (branche claude/tel-cash-seo, PR #68)
+- [x] Liens internes vers /reparation-telephone-angers et /rachat-telephone-angers (jusqu'ici surtout dans le pied de page) : bloc « Nos services à Angers » (composant ServiceLinks existant) ajouté sous le catalogue /products et en bas des guides /reconditionne-ou-occasion et /quel-iphone-reconditionne-choisir. Accueil et /iphone-reconditionne-angers non touchés.
+- Contrôle en ligne : 105 URL du sitemap, toutes en 200 ; aucune mention « Phone Cash » dans src/ et public/.
+- À faire vers le 01/01/2027 : revérifier dans Search Console si /reparation-telephone-angers est indexée ; sinon proposer un lien dans le corps de l'accueil (pas d'accès Search Console depuis la routine).
+- En attente : liste des 467 URL en 404 (export Search Console, à fournir par Yanis) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; retours : 14 jours sur le site (choix Yanis du 14/10) alors que la consigne de la routine dit encore 30 jours.
+
+
+## Run 2026-12-24 (branche claude/tel-cash-seo)
+- [x] 404 des fiches produit : une variante retirée du catalogue (URL slug, ou ancien UUID encore en base) redirige en 308 vers le MÊME modèle s'il est encore vendu, à son URL du sitemap ; sinon 404 comme avant (`src/lib/retiredProduct.ts`, 5 tests). Aucune redirection si la base ne répond pas. Constaté en ligne avant correctif : /products/iphone-13-512go-comme-neuf-ffff01 = 404 alors que l'iPhone 13 est en vente. Part des 467 URL en 404 concernée : inconnue sans l'export Search Console.
+- Erreur corrigée le même jour : la 1re version (PR #70) restait en 404 en ligne, car la page appelait notFound() avant la fin de generateMetadata. Les deux passent maintenant par la même recherche ; testé en local avec une base simulée (308 / 200 / 404 attendus). À retenir : sur une fiche, toute redirection doit être décidée dans generateMetadata ET dans la page.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions tous uniques, 1 seul H1 par page, aucun JSON-LD invalide, aucune image sans alt ; aucune mention « Phone Cash » dans src/ et public/.
+- Constat à arbitrer (non modifié, contenu visible) : les fiches smartphone vérifiées (3) n'ont aucun lien vers une autre fiche dans leur HTML (« Vous aimerez aussi » est chargé côté client). Proposition : bloc « Autres modèles {marque} » rendu côté serveur en bas de fiche.
+- En attente inchangé : export des 404 (Yanis) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-25 (branche claude/tel-cash-seo)
+- Vérifié en ligne : la redirection du 24/12 fonctionne (/products/iphone-13-512go-comme-neuf-ffff01 → 308 vers la fiche iPhone 13 du sitemap). 105 URL du sitemap en 200, titles uniques, 1 H1 par page, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- [x] P2.11 (liens internes) : les fiches smartphone ne pointaient vers /reconditionnement et /engagements que depuis le pied de page → deux liens ajoutés sous « Quel état choisir ? » (`GradeExplainer.tsx`).
+- [x] Fiches accessoires : « Angers » ajouté au title (P0.2 le disait fait le 06/10, il manquait sur ces fiches) ; meta description limitée à 160 caractères par phrases entières (`src/lib/metaDescription.ts`, 3 tests) : la protection ScreenArmor en avait 445. Texte affiché inchangé.
+- Constat pour Édouard (donnée du catalogue, non modifiée) : la fiche « Chargeur secteur 20W USB-C (+ câble Type-C) » est décrite comme un « pack de charge rapide 25 W ». Quelle est la bonne puissance ?
+- En attente inchangé : export des 404 (Yanis) ; bloc « Autres modèles {marque} » sur les fiches (proposé le 24/12) ; Édouard (horaires réels vs fiche Google, détails réparation/rachat, OnePlus) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Relevé Search Console du 2026-12-25 au soir (session avec Yanis) — l'export des 404 n'est PLUS en attente
+- **Les 467 URL en 404 ont été lues puis testées en ligne une par une : rien à corriger.** 440 sont d'anciennes adresses à identifiant (`/products/<uuid>`), toutes en 404 ; 24 sont des fiches dont le modèle exact n'est plus dans le sitemap (Nord 5, 15R, Z Flip6, Z Flip7 FE, Z Fold7, S22 Plus, S23, S23 Plus, Pixel 9 Pro Fold, Xiaomi 13, produit test) ; 3 redirigent déjà vers le bon modèle grâce au correctif du 24/12. Un 404 est la bonne réponse pour un produit retiré : ne pas les rediriger vers un autre modèle ni vers l'accueil. Chantier clos.
+- /reparation-telephone-angers : toujours inconnue de Google le 25/12, 3 jours après la demande d'indexation. Elle est bien en 200, dans le sitemap, avec un lien depuis l'accueil. Ne pas redemander ; revérifier vers le 01/01/2027.
+- Rapport d'indexation (mis à jour par Google le 21/12) : 303 pages indexées, 687 non indexées (467 en 404, 106 en double, 96 explorées non indexées, 8 détectées, 5 redirections, 3 canoniques, 2 robots.txt).
+
+## Run 2026-12-26 (branche claude/tel-cash-seo)
+- [x] P1.5 (complément) : /retours, /cgv, /mentions et /confidentialite servaient l'og:title et l'og:url de l'ACCUEIL (constaté en ligne) → balises propres à chaque page via `pageSocial`. Fiches accessoires : twitter:title et image de l'accueil → ceux de l'accessoire. Aucun texte visible modifié.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles uniques, 1 H1 par page, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ». Flux /google-shopping.xml en 200.
+- Constat : le sitemap ne contient plus aucun OnePlus (derniers modèles retirés du catalogue), alors que llms.txt cite encore la marque. Non modifié : ne pas retirer une marque Android sans l'accord d'Édouard.
+- Constat mesuré : la plupart des fiches ne reçoivent un lien que de 2 à 4 pages du sitemap. Le bloc « Autres modèles {marque} » proposé le 24/12 reste la piste interne la plus utile ; il attend l'accord de Yanis (contenu visible).
+- En attente inchangé : Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-27 (branche claude/tel-cash-seo)
+- Constat mesuré en ligne : le flux Shopping expose 2 187 URL de variantes pour environ 85 modèles (54 pour l'iPhone 13). Les 12 variantes d'iPhone 13 ouvertes ont le même title et se déclarent chacune canonique ; les pages Angers et l'accueil lient souvent une autre variante que celle du sitemap. Google devait donc choisir seul entre des pages quasi identiques (cause possible, non prouvée, des 106 « en double » et 96 « explorées non indexées » du 21/12).
+- [x] Fiches smartphone : canonical et og:url = URL du modèle dans le sitemap (variante au plus petit id, `modelCanonicalPath` dans `src/lib/productUrl.ts`, 2 tests). Les variantes restent en 200, sans redirection ; flux Merchant, prix et JSON-LD inchangés. À suivre fin janvier dans Search Console : une baisse des pages indexées est ATTENDUE (regroupement), ce n'est pas une panne ; surveiller plutôt clics et positions des fiches.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ». Changements du 26/12 sur main (e-mails CRM, texte newsletter) : aucun impact SEO.
+- À arbitrer (texte visible, non modifié) : sur les fiches Xiaomi, le H1 est « 14 5G reconditionné » et le lien de /products « 14 5G », sans la marque. Proposition : ajouter « Xiaomi » aux deux.
+- En attente inchangé : bloc « Autres modèles {marque} » ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-28 (branche claude/tel-cash-seo)
+- [x] Meta description de l'accueil : 186 → 154 caractères (« garantie 24 mois » et « retrait gratuit », placés à la fin, risquaient d'être coupés dans Google) et ajout de « Réparation et rachat de téléphones », services confirmés. Raison : l'accueil est la seule page du site qui sort sur « réparation téléphone » (540 impressions, 6 clics, relevé du 22/12) et sa description n'en parlait pas. Title et texte visible inchangés. À juger fin janvier sur le taux de clic.
+- Vérifié en ligne : le canonical par modèle du 27/12 fonctionne (12 variantes liées depuis l'accueil et les pages Angers testées, toutes désignent la fiche du sitemap).
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun lien interne cassé, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- Constat mesuré : l'adresse de référence d'environ 70 fiches sur 88 n'est liée que par une seule page du sitemap (la liste de /products). Le bloc « Autres modèles {marque} » reste la piste interne la plus utile ; il attend l'accord de Yanis.
+- En attente inchangé : marque « Xiaomi » dans le H1 des fiches ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-29 (branche claude/tel-cash-seo)
+- [x] Flux /google-shopping.xml : les couleurs partaient en anglais (« Black », « Product Red », « Midnight »…) dans le titre et `g:color`, alors que la fiche liée les affiche en français → même traduction que la fiche (`colorLabelFr` ; les 36 couleurs présentes dans le flux y sont toutes). « iPhone SE (2nd / 3rd generation) » → « (2020) / (2022) », comme sur les fiches. Identifiants, prix, liens et disponibilités inchangés.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun lien interne cassé, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- En attente inchangé : bloc « Autres modèles {marque} » et marque « Xiaomi » dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-30 (branche claude/tel-cash-seo)
+- [x] Flux /google-shopping.xml : les 2 187 articles partaient sans `item_group_id`, que Google exige en France pour les variantes d'un même produit (support.google.com/merchants/answer/6324507, relu ce jour). Ajout de `item_group_id`, `item_group_title` et `variant_option` (couleur, stockage, état) : 79 groupes (`src/lib/merchantFeed.ts`, 3 tests). 5 doublons exacts retirés (iPhone 17 256 Go Parfait état, présent deux fois en base au même prix dans 5 couleurs). Simulé sur les articles du flux en ligne : identifiants, titres, prix, liens et disponibilités des 2 182 autres inchangés. L'identifiant de groupe vient de la marque et du modèle : ne plus le changer.
+- [x] Fiche accessoire sans photo (Chargeur secteur 25W + câble Lightning) : aucune image de partage → photo de la boutique par défaut. Pas d'image ajoutée au JSON-LD : il faut une vraie photo du produit (à demander à Édouard).
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun lien interne cassé, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- Constat (texte visible, non modifié) : le H1 des deux fiches iPhone SE affiche encore « (2nd generation) » / « (3rd generation) », alors que le title dit « (2020) » / « (2022) ».
+- En attente inchangé : bloc « Autres modèles {marque} » et marque « Xiaomi » dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W) ; indexation de /reparation-telephone-angers à revérifier vers le 01/01/2027.
+
+## Run 2026-12-31 (branche claude/tel-cash-seo)
+- [x] Données structurées des 2 fiches iPhone SE : le nom du produit et le fil d'Ariane disaient encore « (2nd generation) » / « (3rd generation) » alors que le title dit « (2020) » / « (2022) » → même nom partout. Texte visible (H1) non modifié.
+- [x] Données structurées des accessoires : aucune n'avait de `description` (constaté en ligne) → ajout du texte déjà affiché sur la fiche ; rien si la fiche n'en a pas.
+- Contrôle en ligne : 105 URL du sitemap en 200, titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ». Le changement du 30/12 sur main (réponse aux messages dans l'admin) n'a aucun impact SEO.
+- Méthode : 6 requêtes en parallèle déclenchent la protection anti-robots de Vercel (48 pages en 403 pour la routine). Contrôler page par page, environ 1 requête par seconde ; ces 403 ne sont pas une panne du site.
+- En attente inchangé : bloc « Autres modèles {marque} », marque « Xiaomi » et années des iPhone SE dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W, photo du chargeur 25W Lightning) ; **demain 01/01/2027 : revérifier dans Search Console si /reparation-telephone-angers est indexée** (pas d'accès depuis la routine).
+
+## Run 2027-01-01 (branche claude/tel-cash-seo)
+- [x] Sitemap : les 88 fiches avaient une date `<lastmod>`, mais aucune des 17 pages fixes (constaté en ligne) → ajoutée sur les 7 pages de contenu (5 pages Angers et 2 guides). La date vient de `src/lib/contentDates.ts`, désormais source unique pour la date affichée, le `dateModified` du JSON-LD et le sitemap (2 tests). Dates inchangées. À modifier seulement quand le contenu change vraiment. Pages sans date de contenu fiable (accueil, /products, /engagements, pages légales…) : rien ajouté.
+- Contrôle en ligne : 105 URL du sitemap en 200 ; 6 pages ont d'abord répondu « Vercel Security Checkpoint » (403) à 1 requête par seconde, puis 200 à 3 s d'intervalle (cadence à préférer). Titles et descriptions uniques, 1 H1 par page, canonical corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ».
+- Échéance du 01/01 : l'indexation de /reparation-telephone-angers n'a PAS pu être vérifiée (pas d'accès Search Console depuis la routine) → à regarder par Yanis.
+- En attente inchangé : bloc « Autres modèles {marque} », marque « Xiaomi » et années des iPhone SE dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W, photo du chargeur 25W Lightning).
+
+## Complément 2027-01-01 (session de Yanis, mail Search Console du jour « Fiches de marchand »)
+- [x] Données structurées des accessoires : `hasMerchantReturnPolicy`, `shippingDetails` et `priceValidUntil` manquaient dans `offers` (les téléphones les avaient déjà) → mêmes valeurs que les téléphones : retour 14 jours, livraison 9,90 € en 5 à 10 jours ouvrés. Troisième point du mail (`description`) : déjà ajouté le 31/12. À contrôler dans Search Console > Fiches de marchand d'ici 1 à 2 semaines.

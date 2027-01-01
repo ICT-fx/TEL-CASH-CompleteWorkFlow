@@ -1,10 +1,15 @@
 import Link from 'next/link';
+import { pageSocial } from '@/lib/seoOg';
+
+const TITLE = 'Conditions Générales de Vente — TEL & CASH';
+const DESCRIPTION =
+  "Conditions Générales de Vente de Tel and Cash (PC ANGERS) : commande, paiement, livraison, droit de rétractation, garanties légales et commerciale, SAV.";
 
 export const metadata = {
   alternates: { canonical: '/cgv' },
-  title: 'Conditions Générales de Vente — TEL & CASH',
-  description:
-    "Conditions Générales de Vente de Tel and Cash (PC ANGERS) : commande, paiement, livraison, droit de rétractation, garanties légales et commerciale, SAV.",
+  title: TITLE,
+  description: DESCRIPTION,
+  ...pageSocial('/cgv', TITLE, DESCRIPTION),
 };
 
 const LAST_UPDATE = '8 juin 2026';

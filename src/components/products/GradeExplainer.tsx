@@ -7,6 +7,7 @@
 
 'use client';
 
+import Link from 'next/link';
 import { displayGrade, type DisplayGrade } from '@/lib/products';
 import { CLIENT_GRADES, gradeBatteryLabel } from '@/lib/grades';
 
@@ -117,6 +118,15 @@ export function GradeExplainer({ selectedGrade, options, onSelectGrade }: Props)
           );
         })}
       </div>
+
+      <p className="mt-4 flex flex-wrap gap-x-5 text-[14px] md:text-[15px] font-semibold text-[#2457E6]">
+        <Link href="/reconditionnement" className="inline-flex items-center min-h-[44px] hover:text-[#163DAA]">
+          Notre reconditionnement en 60 points de contrôle
+        </Link>
+        <Link href="/engagements" className="inline-flex items-center min-h-[44px] hover:text-[#163DAA]">
+          Nos engagements
+        </Link>
+      </p>
     </section>
   );
 }

@@ -1,10 +1,15 @@
 import Link from 'next/link';
+import { pageSocial } from '@/lib/seoOg';
+
+const TITLE = 'Politique de confidentialité — TEL & CASH';
+const DESCRIPTION =
+  "Politique de confidentialité et de protection des données personnelles de Tel and Cash (PC ANGERS) : données collectées, finalités, durées de conservation, droits RGPD et cookies.";
 
 export const metadata = {
   alternates: { canonical: '/confidentialite' },
-  title: 'Politique de confidentialité — TEL & CASH',
-  description:
-    "Politique de confidentialité et de protection des données personnelles de Tel and Cash (PC ANGERS) : données collectées, finalités, durées de conservation, droits RGPD et cookies.",
+  title: TITLE,
+  description: DESCRIPTION,
+  ...pageSocial('/confidentialite', TITLE, DESCRIPTION),
 };
 
 const LAST_UPDATE = '8 juin 2026';

@@ -1,5 +1,8 @@
 import { createAdminClient } from '@/lib/supabase-admin';
 import { isAllowedPhone } from '@/lib/catalogModels';
+import { colorLabelFr } from '@/lib/colors';
+import { prettyModelName } from '@/lib/homeModels';
+import { dedupeVariants, itemGroupId, itemGroupTitle, variantOptions } from '@/lib/merchantFeed';
 import { resolveProductImage } from '@/lib/productImage';
 import { productUrl } from '@/lib/productUrl';
 import { displayGradeLabelFr } from '@/lib/products';
@@ -16,6 +19,8 @@ import type { RawProduct } from '@/lib/productVariants';
 //    « backorder » + availability_date (vente sur commande, cf. lib/shipping.ts).
 //    Spec Google : availability_date obligatoire pour backorder ; la même
 //    disponibilité est déclarée dans le JSON-LD de la fiche (cohérence exigée).
+//
+// 30/12/2026 : variantes regroupées par modèle (item_group_id, cf. lib/merchantFeed.ts).
 // Lecture seule, aucune écriture. À brancher dans Merchant Center par Yanis.
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://telandcash.fr';
@@ -49,12 +54,15 @@ export async function GET() {
 
   const items: string[] = [];
   const availabilityDate = sellToOrderAvailabilityDate();
-  for (const p of rows) {
+  const sellable = rows.filter((p) => {
     const cat = String(p.category || '').toLowerCase();
-    if (cat === 'accessoires' || p.category_id === 'a0000000-0000-0000-0000-000000000002') continue;
-    if (!isAllowedPhone(p.brand, p.model)) continue;
+    if (cat === 'accessoires' || p.category_id === 'a0000000-0000-0000-0000-000000000002') return false;
+    if (!isAllowedPhone(p.brand, p.model)) return false;
     const price = Number(p.price);
-    if (!Number.isFinite(price) || price <= 0 || p.greyed_by_supplier) continue;
+    return Number.isFinite(price) && price > 0 && !p.greyed_by_supplier;
+  });
+  for (const p of dedupeVariants(sellable)) {
+    const price = Number(p.price);
 
     const img = resolveProductImage(
       { brand: p.brand, model: p.model, images: p.images || [] },
@@ -63,15 +71,27 @@ export async function GET() {
     if (img.startsWith('data:')) continue; // pas de placeholder dans le flux
     const imageUrl = img.startsWith('http') ? img : `${BASE_URL}${img}`;
 
-    const name = `${p.brand} ${p.model}`.trim();
+    // Même nom et même couleur (en français) que sur la fiche liée.
+    const name = `${p.brand} ${prettyModelName(p.model || '')}`.trim();
+    const color = p.color ? colorLabelFr(p.color) : null;
     const grade = displayGradeLabelFr(p.grade);
-    const title = [name, p.storage_capacity, p.color, grade !== 'Inconnu' ? grade : null]
+    const title = [name, p.storage_capacity, color, grade !== 'Inconnu' ? grade : null]
       .filter(Boolean)
       .join(' ');
     const description = `${name} reconditionné, testé et certifié en France, garanti 24 mois.`;
 
+    const options = variantOptions(p)
+      .map((o) => `
+      <g:variant_option>
+        <g:name>${esc(o.name)}</g:name>
+        <g:value>${esc(o.value)}</g:value>
+      </g:variant_option>`)
+      .join('');
+
     items.push(`    <item>
       <g:id>${esc(p.id)}</g:id>
+      <g:item_group_id>${esc(itemGroupId(p))}</g:item_group_id>
+      <g:item_group_title>${esc(itemGroupTitle(p))}</g:item_group_title>${options}
       <g:title>${esc(`${title} — reconditionné`)}</g:title>
       <g:description>${esc(description)}</g:description>
       <g:link>${esc(`${BASE_URL}${productUrl(p)}`)}</g:link>
@@ -80,7 +100,7 @@ export async function GET() {
       <g:condition>refurbished</g:condition>
       <g:price>${price.toFixed(2)} EUR</g:price>
       <g:brand>${esc(String(p.brand || ''))}</g:brand>
-      <g:identifier_exists>no</g:identifier_exists>${p.color ? `\n      <g:color>${esc(String(p.color))}</g:color>` : ''}
+      <g:identifier_exists>no</g:identifier_exists>${color ? `\n      <g:color>${esc(color)}</g:color>` : ''}
       <g:shipping>
         <g:country>FR</g:country>
         <g:price>${SHIPPING_FEE_EUR.toFixed(2)} EUR</g:price>

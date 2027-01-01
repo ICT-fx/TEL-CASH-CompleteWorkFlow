@@ -7,7 +7,10 @@ import { resolveProductImage } from '@/lib/productImage';
 import { isAllowedPhone } from '@/lib/catalogModels';
 import { SHIPPING_FEE_EUR } from '@/lib/shipping';
 import { prettyModelName } from '@/lib/homeModels';
-import { productUrl, suffixFromSlug, uuidRangeFromSuffix, productSlug, UUID_RE } from '@/lib/productUrl';
+import { modelCanonicalPath, productUrl, suffixFromSlug, uuidRangeFromSuffix, productSlug, UUID_RE } from '@/lib/productUrl';
+import { DEFAULT_OG_IMAGES } from '@/lib/seoOg';
+import { metaDescription } from '@/lib/metaDescription';
+import { findReplacementPath } from '@/lib/retiredProduct';
 import ProductDetailClient from './ProductDetailClient';
 import AccessoryDetailClient from './AccessoryDetailClient';
 
@@ -93,6 +96,15 @@ function absoluteImage(sku: RawProduct, siblings: RawProduct[]): string | null {
   return url.startsWith('http') ? url : `${BASE_URL}${url}`;
 }
 
+// Variante retirée du catalogue : 308 vers le même modèle s'il est encore vendu,
+// sinon 404. generateMetadata ET la page doivent passer par ici : elles tournent en
+// parallèle, un notFound() immédiat dans l'une masquerait la redirection de l'autre.
+async function redirectToModelOrNotFound(param: string): Promise<never> {
+  const replacement = await findReplacementPath(param);
+  if (replacement) permanentRedirect(replacement);
+  notFound();
+}
+
 export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> },
 ): Promise<Metadata> {
@@ -102,7 +114,7 @@ export async function generateMetadata(
   // AVANT le streaming du shell loading.tsx) : c'est le seul endroit où leur
   // statut HTTP (404 / 308) est correctement émis. La page (sous Suspense)
   // re-vérifie en filet de sécurité.
-  if (!data) notFound();
+  if (!data) return redirectToModelOrNotFound(id);
   const canonicalPath = productUrl(data.sku);
   if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
   const { sku, siblings } = data;
@@ -110,22 +122,30 @@ export async function generateMetadata(
   // Accessoire : metadata simple (pas de « reconditionné »).
   if (isAccessory(sku)) {
     const accName = (sku.model || 'Accessoire').trim();
-    const accDesc = String((sku as { condition_description?: string | null }).condition_description || '').trim()
+    const accDesc = metaDescription(String((sku as { condition_description?: string | null }).condition_description || ''))
       || `${accName} — accessoire ${sku.brand || 'd-power'}. Livraison suivie, paiement sécurisé.`;
     const accImage = absoluteImage(sku, siblings);
     const accCanonical = `${BASE_URL}${productUrl(sku)}`;
     return {
-      title: `${accName} — TEL & CASH`,
+      title: `${accName} — TEL & CASH Angers`,
       description: accDesc,
       alternates: { canonical: accCanonical },
       openGraph: {
-        title: `${accName} — TEL & CASH`,
+        title: `${accName} — TEL & CASH Angers`,
         description: accDesc,
         url: accCanonical,
         siteName: 'TEL & CASH',
         locale: 'fr_FR',
         type: 'website',
-        ...(accImage ? { images: [{ url: accImage, width: 1200, height: 1200, alt: accName }] } : {}),
+        // Accessoire sans photo : image de partage par défaut (la boutique).
+        images: accImage ? [{ url: accImage, width: 1200, height: 1200, alt: accName }] : DEFAULT_OG_IMAGES,
+      },
+      // Sans ce bloc, Next reprend le twitter:title et l'image de l'accueil.
+      twitter: {
+        card: 'summary_large_image',
+        title: `${accName} — TEL & CASH Angers`,
+        description: accDesc,
+        images: accImage ? [accImage] : DEFAULT_OG_IMAGES.map((i) => i.url),
       },
     };
   }
@@ -140,7 +160,9 @@ export async function generateMetadata(
     ? `${name} reconditionné et garanti 24 mois, à partir de ${minPrice.toFixed(0)} €. Testé et certifié en France, livraison suivie, retour 14 jours.`
     : `${name} reconditionné et garanti 24 mois. Testé et certifié en France, livraison suivie, retour 14 jours.`;
   const image = absoluteImage(sku, siblings);
-  const canonical = `${BASE_URL}${productUrl(sku)}`;
+  // Une seule URL de référence par modèle (celle du sitemap). Les autres variantes
+  // restent consultables en 200 ; seul le signal envoyé à Google est regroupé.
+  const canonical = `${BASE_URL}${modelCanonicalPath(siblings)}`;
 
   return {
     title: `${name} reconditionné — TEL & CASH Angers`,
@@ -169,70 +191,12 @@ export default async function ProductDetailPage(
 ) {
   const { id } = await params;
   const data = await getProductData(id);
-  if (!data) notFound();
+  if (!data) return redirectToModelOrNotFound(id);
 
   // Canonicalisation : un seul URL répond en 200 (le slug canonique). Toute
   // autre forme — UUID nu (ancienne URL indexée) OU slug dont la partie texte
   // ne correspond plus — redirige en 308 permanent vers le slug canonique.
   const canonicalPath = productUrl(data.sku);
-
-  // Accessoire : fiche simple dédiée (pas de grade/couleur/stockage/variantes).
-  if (isAccessory(data.sku)) {
-    if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
-    const accImage = absoluteImage(data.sku, data.siblings);
-    const accName = `${data.sku.brand || 'd-power'} ${data.sku.model || ''}`.trim();
-    const accPrice = Number(data.sku.price);
-    const accLd = {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: data.sku.model || accName,
-      sku: String(data.sku.id),
-      brand: { '@type': 'Brand', name: data.sku.brand || 'd-power' },
-      ...(accImage ? { image: [accImage] } : {}),
-      ...(Number.isFinite(accPrice) && accPrice > 0
-        ? {
-            offers: {
-              '@type': 'Offer',
-              priceCurrency: 'EUR',
-              price: accPrice,
-              availability: 'https://schema.org/InStock',
-              url: `${BASE_URL}${canonicalPath}`,
-              seller: { '@id': `${BASE_URL}/#store` },
-            },
-          }
-        : {}),
-    };
-    const accBreadcrumbLd = {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${BASE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: 'Accessoires', item: `${BASE_URL}/products?category=accessoires` },
-        { '@type': 'ListItem', position: 3, name: data.sku.model || accName, item: `${BASE_URL}${canonicalPath}` },
-      ],
-    };
-    return (
-      <>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(accLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(accBreadcrumbLd) }} />
-        <AccessoryDetailClient sku={data.sku} />
-      </>
-    );
-  }
-
-  // iPhone antérieur au 11 : retiré de la boutique (même règle que le listing).
-  if (!isAllowedPhone(data.sku.brand, data.sku.model)) notFound();
-
-  // 308 vers le slug canonique (UUID nu ou slug texte périmé).
-  if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
-
-  const { sku, siblings } = data;
-  const name = `${sku.brand} ${sku.model}`.trim();
-  const matrix = buildVariantMatrix(siblings);
-  // Sell-to-order : les offres SEO comptent toute variante priée, indépendamment du stock.
-  const purchasable = matrix.variants.filter((v) => v.price > 0);
-  const prices = purchasable.map((v) => v.price);
-  const image = absoluteImage(sku, siblings);
 
   // Éléments d'offre communs : retour (14 j en ligne, /retours), validité du prix
   // (revalidate = 5 min, on déclare 30 jours glissants) et livraison à domicile
@@ -259,6 +223,69 @@ export default async function ProductDetailPage(
       },
     },
   };
+
+  // Accessoire : fiche simple dédiée (pas de grade/couleur/stockage/variantes).
+  if (isAccessory(data.sku)) {
+    if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
+    const accImage = absoluteImage(data.sku, data.siblings);
+    const accName = `${data.sku.brand || 'd-power'} ${data.sku.model || ''}`.trim();
+    const accPrice = Number(data.sku.price);
+    // Texte de la fiche (déjà affiché à l'écran), sans rien inventer s'il est vide.
+    const accText = String((data.sku as { condition_description?: string | null }).condition_description || '').trim();
+    const accLd = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: data.sku.model || accName,
+      sku: String(data.sku.id),
+      ...(accText ? { description: accText } : {}),
+      brand: { '@type': 'Brand', name: data.sku.brand || 'd-power' },
+      ...(accImage ? { image: [accImage] } : {}),
+      ...(Number.isFinite(accPrice) && accPrice > 0
+        ? {
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'EUR',
+              price: accPrice,
+              availability: 'https://schema.org/InStock',
+              url: `${BASE_URL}${canonicalPath}`,
+              seller: { '@id': `${BASE_URL}/#store` },
+              ...offerExtras,
+            },
+          }
+        : {}),
+    };
+    const accBreadcrumbLd = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${BASE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Accessoires', item: `${BASE_URL}/products?category=accessoires` },
+        { '@type': 'ListItem', position: 3, name: data.sku.model || accName, item: `${BASE_URL}${canonicalPath}` },
+      ],
+    };
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(accLd).replace(/</g, '\\u003c') }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(accBreadcrumbLd) }} />
+        <AccessoryDetailClient sku={data.sku} />
+      </>
+    );
+  }
+
+  // iPhone antérieur au 11 : retiré de la boutique (même règle que le listing).
+  if (!isAllowedPhone(data.sku.brand, data.sku.model)) notFound();
+
+  // 308 vers le slug canonique (UUID nu ou slug texte périmé).
+  if (`/products/${id}` !== canonicalPath) permanentRedirect(canonicalPath);
+
+  const { sku, siblings } = data;
+  // Même nom que le title (« iPhone SE (2020) », pas « (2nd generation) »).
+  const name = `${sku.brand} ${prettyModelName(sku.model || '')}`.trim();
+  const matrix = buildVariantMatrix(siblings);
+  // Sell-to-order : les offres SEO comptent toute variante priée, indépendamment du stock.
+  const purchasable = matrix.variants.filter((v) => v.price > 0);
+  const prices = purchasable.map((v) => v.price);
+  const image = absoluteImage(sku, siblings);
 
   // JSON-LD Product + Offer. PAS d'AggregateRating : les avis affichés sont
   // des exemples (démo) — en publier le score serait pénalisé par Google.
