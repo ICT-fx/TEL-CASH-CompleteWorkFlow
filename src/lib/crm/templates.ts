@@ -37,6 +37,8 @@ export function esc(s: string): string {
 export function firstName(full?: string | null): string | null {
   const f = (full || '').trim().split(/\s+/)[0] || '';
   if (!f || f.length > 30 || f.includes('@') || /\d/.test(f)) return null;
+  // Commande au nom d'une société (« SARL Dupont ») : pas de prénom.
+  if (/^(sarl|sas|sasu|eurl|sci|sa|ei|eirl|snc|société|societe|association|asso|entreprise)$/i.test(f)) return null;
   return f.charAt(0).toUpperCase() + f.slice(1).toLowerCase();
 }
 

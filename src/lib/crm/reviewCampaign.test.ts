@@ -29,6 +29,11 @@ describe('campagne avis (commandes passées)', () => {
     expect(r.send.map((x) => x.orderId)).toEqual(['neuf']);
     expect(r.skipped.same_customer).toBe(1);
   });
+  it("une société n'est jamais saluée comme un prénom", () => {
+    const m = reviewRequestEmail({ customerName: 'SARL Dupont', productName: 'Galaxy S22 5G', orderNumber: 'n°1', reviewUrl: 'https://x', unsubscribeUrl: 'https://x', past: true });
+    expect(m.subjects[0]).toBe('Bonne année ! Comment se passe votre Galaxy S22 5G ?');
+    expect(m.text.startsWith('Bonjour,')).toBe(true);
+  });
   it("le texte ne prétend pas « il y a 10 jours »", () => {
     const m = reviewRequestEmail({ customerName: null, productName: 'iPhone 15', orderNumber: 'n°1', reviewUrl: 'https://fr.trustpilot.com/evaluate/telandcash.fr', unsubscribeUrl: 'https://x', pickup: true, past: true });
     expect(m.html + m.text).not.toContain('Il y a 10 jours');
