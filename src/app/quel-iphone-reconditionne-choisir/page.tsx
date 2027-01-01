@@ -1,3 +1,4 @@
+import { CONTENT_UPDATED, frenchDate } from '@/lib/contentDates';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ServiceLinks } from '@/components/local/ServiceLinks';
@@ -12,7 +13,8 @@ const PATH = '/quel-iphone-reconditionne-choisir';
 const TITLE = 'Quel iPhone reconditionné choisir ? Guide et prix — TEL & CASH Angers';
 const DESCRIPTION =
   'Quel iPhone reconditionné choisir selon votre budget : année de sortie, compatibilité iOS 27, Apple Intelligence et prix de départ de chaque modèle.';
-const UPDATED = '22 décembre 2026';
+const UPDATED_ISO = CONTENT_UPDATED['/quel-iphone-reconditionne-choisir'];
+const UPDATED = frenchDate(UPDATED_ISO);
 const BUDGETS = [200, 400, 600];
 
 // ISR : prix « dès » lus en base, régénérés toutes les heures.
@@ -75,7 +77,7 @@ export default async function QuelIphoneReconditionnePage() {
         url: `${BASE_URL}${PATH}`,
         name: TITLE,
         description: DESCRIPTION,
-        dateModified: '2026-12-22',
+        dateModified: UPDATED_ISO,
         inLanguage: 'fr-FR',
         publisher: { '@id': `${BASE_URL}/#store` },
       },

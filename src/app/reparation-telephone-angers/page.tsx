@@ -1,3 +1,4 @@
+import { CONTENT_UPDATED, frenchDate } from '@/lib/contentDates';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { pageSocial } from '@/lib/seoOg';
@@ -24,7 +25,8 @@ const PATH = '/reparation-telephone-angers';
 const TITLE = 'Réparation téléphone à Angers — iPhone, smartphone | TEL & CASH';
 const DESCRIPTION =
   'Réparation de téléphone à Angers, 10 rue Saint-Étienne : écran, batterie, connecteur de charge. Diagnostic et devis en boutique avant toute intervention.';
-const UPDATED = '7 décembre 2026';
+const UPDATED_ISO = CONTENT_UPDATED['/reparation-telephone-angers'];
+const UPDATED = frenchDate(UPDATED_ISO);
 
 export const metadata: Metadata = {
   alternates: { canonical: PATH },
@@ -67,7 +69,7 @@ const jsonLd = localPageJsonLd({
   title: TITLE,
   description: DESCRIPTION,
   breadcrumb: 'Réparation de téléphone à Angers',
-  dateModified: '2026-12-07',
+  dateModified: UPDATED_ISO,
   faq: FAQ,
   extra: [
     serviceLd(
