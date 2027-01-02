@@ -357,3 +357,10 @@ Pas de Review/AggregateRating ; pas de gtin/mpn ; pas de WebSite+SearchAction ; 
 
 ## Complément 2027-01-01 (session de Yanis, mail Search Console du jour « Fiches de marchand »)
 - [x] Données structurées des accessoires : `hasMerchantReturnPolicy`, `shippingDetails` et `priceValidUntil` manquaient dans `offers` (les téléphones les avaient déjà) → mêmes valeurs que les téléphones : retour 14 jours, livraison 9,90 € en 5 à 10 jours ouvrés. Troisième point du mail (`description`) : déjà ajouté le 31/12. À contrôler dans Search Console > Fiches de marchand d'ici 1 à 2 semaines.
+
+## Run 2027-01-02 (branche claude/tel-cash-seo, PR #86)
+- [x] IndexNow : `/accessoires` était envoyée chaque jour alors qu'elle redirige (308) vers /products?category=accessoires → retirée de la liste. Le reste est inchangé.
+- Vérifié en ligne : les correctifs accessoires du 31/12 et du 01/01 sont actifs (retour, livraison, `description` présents sur toutes les fiches accessoires ; seule l'image manque sur le chargeur 25W Lightning, faute de photo).
+- Contrôle en ligne (3 s entre chaque page) : 105 URL du sitemap en 200, aucun blocage ; titles et descriptions uniques, 1 H1 par page, canonical et og:url corrects, aucun JSON-LD invalide, aucun noindex, aucune mention « Phone Cash ». Flux Shopping : 1 705 articles (2 182 le 30/12), aucun identifiant en double ; le code du flux n'a pas changé entre-temps, l'écart vient donc des données du catalogue (cause exacte non vérifiée, pas d'accès à la base).
+- Les chiffres « 500K » et « +500 références » ne sont plus affichés : ils ne restent que dans deux composants inutilisés (WhyChooseUs, HowItWorks). Ce point n'est plus à arbitrer.
+- En attente inchangé : indexation de /reparation-telephone-angers (Yanis, Search Console) ; bloc « Autres modèles {marque} », marque « Xiaomi » et années des iPhone SE dans le H1 des fiches (accord de Yanis) ; Édouard (horaires réels vs fiche Google, réparation/rachat, OnePlus, puissance du chargeur 20W/25W, photo du chargeur 25W Lightning).

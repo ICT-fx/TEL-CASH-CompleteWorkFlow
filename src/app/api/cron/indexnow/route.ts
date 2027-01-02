@@ -13,7 +13,7 @@ const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://telandcash.fr').re
 const STATIC_PATHS = [
   '/', '/products', '/iphone-reconditionne-angers', '/telephone-reconditionne-angers', '/magasin-telephone-angers',
   '/reparation-telephone-angers', '/rachat-telephone-angers', '/reconditionne-ou-occasion', '/quel-iphone-reconditionne-choisir', '/engagements', '/reconditionnement',
-  '/qui-sommes-nous', '/contact', '/retours', '/accessoires',
+  '/qui-sommes-nous', '/contact', '/retours',
 ];
 
 async function authorize(request: Request): Promise<NextResponse | null> {
